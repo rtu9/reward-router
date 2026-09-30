@@ -1,0 +1,60 @@
+import { randomUUID } from "node:crypto";
+import { requirePrincipal } from "@/lib/auth";
+import { createStoreRepository } from "@/lib/repository";
+import type { StoreRecord } from "@/lib/repository/types";
+
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const parameterPattern = /^[A-Za-z0-9_.-]{1,64}$/;
+
+function validateStore(value: unknown): StoreRecord {
+  if (!value || typeof value !== "object") throw new Error("INVALID_STORE");
+  const input = value as Record<string, unknown>;
+  if (typeof input.slug !== "string" || !slugPattern.test(input.slug)) throw new Error("INVALID_STORE_SLUG");
+  if (typeof input.name !== "string" || input.name.trim().length < 2 || input.name.length > 120) throw new Error("INVALID_STORE_NAME");
+  if (typeof input.network !== "string" || input.network.trim().length < 2 || input.network.length > 80) throw new Error("INVALID_NETWORK");
+  if (typeof input.trackingParameter !== "string" || !parameterPattern.test(input.trackingParameter)) throw new Error("INVALID_TRACKING_PARAMETER");
+  if (typeof input.enabled !== "boolean") throw new Error("INVALID_STORE_ENABLED");
+  if (typeof input.incentivePermissionVerifiedAt !== "string" || !Number.isFinite(Date.parse(input.incentivePermissionVerifiedAt))) throw new Error("INVALID_INCENTIVE_PERMISSION_DATE");
+  if (typeof input.destinationUrl !== "string") throw new Error("INVALID_DESTINATION_URL");
+  const destination = new URL(input.destinationUrl);
+  if (destination.protocol !== "https:" || ["localhost", "127.0.0.1", "::1"].includes(destination.hostname)) throw new Error("INVALID_DESTINATION_URL");
+  const now = new Date().toISOString();
+  return {
+    id: typeof input.id === "string" && input.id.length > 0 ? input.id : randomUUID(),
+    slug: input.slug,
+    name: input.name.trim(),
+    destinationUrl: destination.toString(),
+    network: input.network.trim(),
+    trackingParameter: input.trackingParameter,
+    enabled: input.enabled,
+    incentivePermissionVerifiedAt: input.incentivePermissionVerifiedAt,
+    updatedAt: now,
+  };
+}
+
+export async function GET() {
+  try {
+    await requirePrincipal("admin");
+    return Response.json({ stores: await createStoreRepository().listEnabledStores() }, { headers: { "cache-control": "no-store" } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "REQUEST_FAILED";
+    const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : 500;
+    return Response.json({ error: message }, { status });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    await requirePrincipal("admin");
+    const length = Number(request.headers.get("content-length") ?? "0");
+    if (length > 64_000) return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const raw = await request.text();
+    if (Buffer.byteLength(raw, "utf8") > 64_000) return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const store = validateStore(JSON.parse(raw) as unknown);
+    return Response.json(await createStoreRepository().upsertStore(store), { status: 201 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "REQUEST_FAILED";
+    const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : message.startsWith("INVALID_") ? 400 : 500;
+    return Response.json({ error: message }, { status });
+  }
+}
