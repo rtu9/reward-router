@@ -1,25 +1,18 @@
-export default function DashboardPage() {
+import { requirePrincipal } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+
+export default async function DashboardPage() {
+  const principal = await requirePrincipal();
   return (
-    <div>
-      <h1 className="text-4xl font-bold">Dashboard</h1>
-      <div className="stats stats-vertical mt-8 w-full bg-base-100 shadow-sm lg:stats-horizontal">
-        <div className="stat">
-          <div className="stat-title">Total earned to date</div>
-          <div className="stat-value numeric">₹0.00</div>
-        </div>
-        <div className="stat">
-          <div className="stat-title">Redeemable now</div>
-          <div className="stat-value numeric">₹0.00</div>
-        </div>
-        <div className="stat">
-          <div className="stat-title">Pending</div>
-          <div className="stat-value numeric">₹0.00</div>
-        </div>
-      </div>
+    <main>
+      <p className="text-sm font-medium uppercase tracking-wide text-primary">Account</p>
+      <h1 className="mt-2 text-4xl font-bold">Dashboard</h1>
+      <p className="mt-3 text-base-content/70">Signed in as {principal.email}</p>
       <div className="alert mt-8">
-        Sign-in and production persistence are configured only after the required environment and Azure resources are
-        supplied.
+        Reward totals are shown only from durable affiliate and settlement records. This page intentionally does not
+        synthesize balances when no financial projection has been persisted.
       </div>
-    </div>
+    </main>
   );
 }
