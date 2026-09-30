@@ -34,9 +34,9 @@ jobs:
         shell: bash
         run: |
           if [[ "${{ steps.lockfile.outputs.present }}" == "true" ]]; then
-            npm ci --ignore-scripts
+            npm ci --ignore-scripts --legacy-peer-deps
           else
-            npm install --ignore-scripts --no-audit --no-fund
+            npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
           fi
       - name: Upload bootstrap lockfile
         if: ${{ steps.lockfile.outputs.present != 'true' }}
