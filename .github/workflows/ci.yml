@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -38,13 +38,15 @@ jobs:
           else
             npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
           fi
-      - name: Upload bootstrap lockfile
-        if: ${{ steps.lockfile.outputs.present != 'true' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: bootstrap-package-lock
-          path: package-lock.json
-          retention-days: 1
+      - name: Commit bootstrap lockfile
+        if: ${{ steps.lockfile.outputs.present != 'true' && github.event_name == 'push' }}
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "build: commit deterministic npm lockfile"
+          git push origin HEAD:${GITHUB_REF_NAME}
       - run: npm run check
       - run: npm run typecheck
       - run: npm run test:coverage
