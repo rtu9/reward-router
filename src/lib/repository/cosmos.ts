@@ -29,9 +29,7 @@ export class CosmosStoreRepository implements StoreRepository {
         { name: "@type", value: "store" },
       ],
     };
-    const { resources } = await this.container()
-      .items.query<StoreDocument>(query, { partitionKey: "STORE" })
-      .fetchAll();
+    const { resources } = await this.container().items.query<StoreDocument>(query, { partitionKey: "STORE" }).fetchAll();
     return resources.map(({ pk: _pk, type: _type, ...store }) => store).sort((a, b) => a.name.localeCompare(b.name));
   }
 
@@ -44,13 +42,19 @@ export class CosmosStoreRepository implements StoreRepository {
         { name: "@slug", value: slug },
       ],
     };
-    const { resources } = await this.container()
-      .items.query<StoreDocument>(query, { partitionKey: "STORE" })
-      .fetchAll();
+    const { resources } = await this.container().items.query<StoreDocument>(query, { partitionKey: "STORE" }).fetchAll();
     const document = resources[0];
     if (!document) return null;
     const { pk: _pk, type: _type, ...store } = document;
     return store;
+  }
+
+  async upsertStore(store: StoreRecord) {
+    const document: StoreDocument = { ...store, pk: "STORE", type: "store" };
+    const { resource } = await this.container().items.upsert(document);
+    if (!resource) throw new Error("STORE_WRITE_FAILED");
+    const { pk: _pk, type: _type, ...saved } = resource as StoreDocument;
+    return saved;
   }
 
   private container() {
