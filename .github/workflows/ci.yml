@@ -1,0 +1,67 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Detect committed lockfile
+        id: lockfile
+        shell: bash
+        run: |
+          if [[ -f package-lock.json ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install dependencies
+        shell: bash
+        run: |
+          if [[ "${{ steps.lockfile.outputs.present }}" == "true" ]]; then
+            npm ci --ignore-scripts
+          else
+            npm install --ignore-scripts --no-audit --no-fund
+          fi
+      - name: Upload bootstrap lockfile
+        if: ${{ steps.lockfile.outputs.present != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bootstrap-package-lock
+          path: package-lock.json
+          retention-days: 1
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+        env:
+          APP_URL: https://ci.example.invalid
+          DATABASE_MODE: memory
+      - run: npx playwright install --with-deps chromium
+      - name: Execute deterministic browser journeys - repeat 1
+        run: npm run test:e2e
+      - name: Execute deterministic browser journeys - repeat 2
+        run: npm run test:e2e
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 1
