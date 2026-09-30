@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -15,38 +15,15 @@ jobs:
       CI: "true"
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - name: Pin npm version
         run: npm install --global npm@10.9.2 --no-audit --no-fund
-      - name: Refresh dependency lock during hardening
-        run: npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-      - name: Commit dependency lock changes
-        if: ${{ github.event_name == 'push' }}
-        shell: bash
-        run: |
-          if ! git diff --quiet package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "build: refresh deterministic npm lockfile"
-            git push origin HEAD:${GITHUB_REF_NAME}
-          fi
-      - name: Normalize Biome formatting and safe fixes
-        if: ${{ github.event_name == 'push' }}
-        shell: bash
-        run: |
-          npm run check:fix
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -m "style: apply biome formatting"
-            git push origin HEAD:${GITHUB_REF_NAME}
-          fi
+      - name: Install dependencies from lockfile
+        run: npm ci --ignore-scripts --legacy-peer-deps
       - run: npm run check
       - run: npm run typecheck
       - run: npm run test:coverage
@@ -62,7 +39,7 @@ jobs:
         run: npm run test:e2e
       - name: Upload failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-failure-artifacts
           path: |
