@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -19,34 +19,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Pin npm version
         run: npm install --global npm@10.9.2 --no-audit --no-fund
-      - name: Detect committed lockfile
-        id: lockfile
-        shell: bash
-        run: |
-          if [[ -f package-lock.json ]]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: Install dependencies
-        shell: bash
-        run: |
-          if [[ "${{ steps.lockfile.outputs.present }}" == "true" ]]; then
-            npm ci --ignore-scripts --legacy-peer-deps
-          else
-            npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-          fi
-      - name: Commit bootstrap lockfile
-        if: ${{ steps.lockfile.outputs.present != 'true' && github.event_name == 'push' }}
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "build: commit deterministic npm lockfile"
-          git push origin HEAD:${GITHUB_REF_NAME}
+        run: npm ci --ignore-scripts --legacy-peer-deps
       - run: npm run check
       - run: npm run typecheck
       - run: npm run test:coverage
