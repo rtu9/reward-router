@@ -33,9 +33,7 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       DATABASE_MODE: "memory",
-      ENABLE_DEV_AUTH: "true",
-      NEXTAUTH_SECRET: "e2e-only-secret-e2e-only-secret-123456",
-      GIFT_CARD_ENCRYPTION_KEY: "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
+      CI_AUTH_TESTING: process.env.CI === "true" ? "true" : "false",
     },
   },
 });
