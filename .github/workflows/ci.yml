@@ -11,9 +11,24 @@ jobs:
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: reward_router_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d reward_router_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       CI: "true"
       NEXT_TELEMETRY_DISABLED: "1"
+      PGPASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,6 +39,22 @@ jobs:
         run: npm install --global npm@10.9.2 --no-audit --no-fund
       - name: Install dependencies from lockfile
         run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Create the single CI identity in SQL and derive role principals
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U ci -d reward_router_ci -v ON_ERROR_STOP=1 -f tests/fixtures/ci-auth.sql
+          identity="$(psql -h 127.0.0.1 -U ci -d reward_router_ci -Atc "SELECT user_id || '|' || email FROM ci_identity LIMIT 1")"
+          user_id="${identity%%|*}"
+          email="${identity#*|}"
+          authenticated_count="$(psql -h 127.0.0.1 -U ci -d reward_router_ci -Atc "SELECT count(*) FROM ci_identity_role WHERE user_id='${user_id}' AND role='authenticated'")"
+          admin_count="$(psql -h 127.0.0.1 -U ci -d reward_router_ci -Atc "SELECT count(*) FROM ci_identity_role WHERE user_id='${user_id}' AND role='admin'")"
+          test "$authenticated_count" = "1"
+          test "$admin_count" = "1"
+          user_json="$(printf '{\"userId\":\"%s\",\"userDetails\":\"%s\",\"userRoles\":[\"authenticated\"]}' "$user_id" "$email")"
+          admin_json="$(printf '{\"userId\":\"%s\",\"userDetails\":\"%s\",\"userRoles\":[\"authenticated\",\"admin\"]}' "$user_id" "$email")"
+          echo "CI_USER_PRINCIPAL=$(printf '%s' "$user_json" | base64 -w0)" >> "$GITHUB_ENV"
+          echo "CI_ADMIN_PRINCIPAL=$(printf '%s' "$admin_json" | base64 -w0)" >> "$GITHUB_ENV"
       - run: npm run check
       - run: npm run typecheck
       - run: npm run test:coverage
