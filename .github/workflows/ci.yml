@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Pin npm version
+        run: npm install --global npm@10.9.2 --no-audit --no-fund
       - name: Detect committed lockfile
         id: lockfile
         shell: bash
