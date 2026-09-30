@@ -14,4 +14,8 @@ export class MemoryStoreRepository implements StoreRepository {
     const store = this.stores.get(slug);
     return store?.enabled ? structuredClone(store) : null;
   }
+  async upsertStore(store: StoreRecord) {
+    this.stores.set(store.slug, structuredClone(store));
+    return structuredClone(store);
+  }
 }
