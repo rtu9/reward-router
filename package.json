@@ -2,6 +2,7 @@
   "name": "reward-router",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "packageManager": "npm@10.9.2",
   "engines": {
     "node": ">=22.16.0 <23",
@@ -27,8 +28,8 @@
     "seed:test": "tsx scripts/seed-test.ts"
   },
   "dependencies": {
-    "@azure/cosmos": "4.10.0",
-    "next": "16.2.11",
+    "@azure/cosmos": "4.10.1",
+    "next": "16.3.7",
     "react": "19.2.7",
     "react-dom": "19.2.7"
   },
@@ -41,10 +42,10 @@
     "@types/react-dom": "19.2.7",
     "@vitest/coverage-v8": "4.1.11",
     "daisyui": "5.7.28",
+    "postcss": "8.5.28",
     "tailwindcss": "4.3.3",
     "tsx": "4.22.5",
     "typescript": "7.0.2",
-    "vitest": "4.1.11",
-    "postcss": "8.5.28"
+    "vitest": "4.1.11"
   }
 }
