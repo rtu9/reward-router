@@ -4,14 +4,14 @@ This file records gates, not aspirations. Check an item only after the reference
 
 ## Repository and CI
 - [x] Private GitHub repository exists.
-- [ ] Committed `package-lock.json`; CI uses `npm ci` only.
-- [ ] Biome passes in GitHub Actions.
-- [ ] Strict TypeScript passes in GitHub Actions.
-- [ ] Unit tests and coverage pass in GitHub Actions.
-- [ ] Production dependency audit passes policy.
-- [ ] Next.js production build passes.
-- [ ] Playwright desktop/mobile passes twice from clean state.
-- [ ] CodeQL passes.
+- [x] Committed `package-lock.json`; CI uses `npm ci` only.
+- [x] Biome passes in GitHub Actions.
+- [x] Strict TypeScript passes in GitHub Actions.
+- [x] Unit tests and coverage pass in GitHub Actions.
+- [x] Production dependency audit passes policy.
+- [x] Next.js production build passes.
+- [x] Playwright desktop/mobile passes twice from clean state.
+- [ ] CodeQL passes; current v4 analysis must complete successfully before checking this item.
 - [x] CI artifacts use one-day retention.
 
 ## Financial correctness
