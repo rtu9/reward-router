@@ -31,9 +31,9 @@ test("SQL-derived admin role reaches the protected administration surface", asyn
   await expect(page.getByText("Signed in as ci-user@reward-router.invalid")).toBeVisible();
 });
 
-test("authenticated user without admin role cannot render administration", async ({ page }) => {
+test("authenticated user without admin role receives forbidden", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-ci-client-principal": required(userPrincipal, "CI_USER_PRINCIPAL") });
   const response = await page.goto("/admin");
-  expect(response?.status()).toBe(500);
+  expect(response?.status()).toBe(403);
   await expect(page.getByRole("heading", { name: "Operations" })).toHaveCount(0);
 });
