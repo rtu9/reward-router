@@ -1,11 +1,11 @@
 {
   "routes": [
     {
-      "route": "/dashboard/*",
+      "route": "/dashboard*",
       "allowedRoles": ["authenticated"]
     },
     {
-      "route": "/admin/*",
+      "route": "/admin*",
       "allowedRoles": ["admin"]
     },
     {
