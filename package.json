@@ -27,7 +27,7 @@
     "seed:test": "tsx scripts/seed-test.ts"
   },
   "dependencies": {
-    "@azure/cosmos": "4.10.0",
+    "@azure/cosmos": "4.10.1",
     "next": "16.2.11",
     "react": "19.2.7",
     "react-dom": "19.2.7"
