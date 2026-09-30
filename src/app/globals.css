@@ -1,8 +1,16 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: corporate --default, business --prefersdark;
+  themes:
+    corporate --default,
+    business --prefersdark;
 }
 
-html { scroll-behavior: smooth; }
-body { min-height: 100vh; }
-.numeric { font-variant-numeric: tabular-nums; }
+html {
+  scroll-behavior: smooth;
+}
+body {
+  min-height: 100vh;
+}
+.numeric {
+  font-variant-numeric: tabular-nums;
+}
