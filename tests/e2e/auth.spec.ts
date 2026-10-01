@@ -38,7 +38,6 @@ test("authenticated user without admin role receives forbidden", async ({ page }
   await expect(page.getByRole("heading", { name: "Operations" })).toHaveCount(0);
 });
 
-
 test("authenticated account pages use durable SQL state without business fixtures", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-ci-client-principal": required(userPrincipal, "CI_USER_PRINCIPAL") });
 
