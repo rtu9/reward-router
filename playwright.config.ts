@@ -32,7 +32,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     env: {
-      DATABASE_MODE: "memory",
+      DATABASE_URL: process.env.DATABASE_URL ?? "",
       CI_AUTH_TESTING: process.env.CI === "true" ? "true" : "false",
     },
   },
