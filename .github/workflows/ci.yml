@@ -35,16 +35,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
       - name: Pin npm version
         run: npm install --global npm@10.9.2 --no-audit --no-fund
-      - name: Bootstrap Prisma dependencies and refresh lockfile
-        run: npm install --legacy-peer-deps --ignore-scripts
-      - name: Upload refreshed lockfile
-        uses: actions/upload-artifact@v7
-        with:
-          name: prisma-package-lock
-          path: package-lock.json
-          retention-days: 1
+      - name: Install dependencies from lockfile
+        run: npm ci --ignore-scripts --legacy-peer-deps
       - name: Generate Prisma client
         run: npm run prisma:generate
       - name: Create isolated CI database
