@@ -154,9 +154,12 @@ model RewardLedgerEntry {
   id             String   @id @db.NVarChar(64)
   idempotencyKey String   @unique @db.NVarChar(240)
   userId         String   @db.NVarChar(128)
-  kind           String   @db.NVarChar(48)
-  amountPaise    BigInt   @db.BigInt
-  referenceType  String   @db.NVarChar(48)
+  kind                   String   @db.NVarChar(48)
+  pendingDeltaPaise      BigInt   @default(0) @db.BigInt
+  redeemableDeltaPaise   BigInt   @default(0) @db.BigInt
+  lifetimeDeltaPaise     BigInt   @default(0) @db.BigInt
+  debtDeltaPaise         BigInt   @default(0) @db.BigInt
+  referenceType          String   @db.NVarChar(48)
   referenceId    String   @db.NVarChar(128)
   createdAt      DateTime @default(now())
   user           AppUser  @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
