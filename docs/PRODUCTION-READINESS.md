@@ -21,18 +21,18 @@ This file records gates, not aspirations. Check an item only after the reference
 - [x] Cross-user order/conversion ownership guards implemented in domain core.
 - [x] Partial commission revisions and reversal debt represented in domain core.
 - [x] Redemption reservation/delivery/release and inventory non-reuse represented in domain core.
-- [ ] Durable Cosmos implementation covers all financial entities and atomic/idempotent transitions.
+- [ ] Durable Azure SQL implementation covers all financial entities and atomic/idempotent transitions.
 - [ ] Reconciliation/settlement ingestion implemented against real affiliate formats.
 
 ## Product
 - [ ] Production authentication and authorization implemented/tested. Azure SWA/Entra principal parsing, edge rules, application RBAC, and SQL-derived CI tests are implemented on PR #10; check only after CI is green.
-- [ ] Store administration and tracked outbound activation implemented/tested. Validated admin writes and fail-closed durable click persistence are implemented on PR #10; check only after CI is green and Cosmos integration is exercised.
+- [ ] Store administration and tracked outbound activation implemented/tested. Validated admin writes and fail-closed durable click persistence are implemented on PR #10; check only after CI is green and Azure SQL integration is exercised.
 - [ ] User order/reward history backed by durable data.
 - [ ] Gift-card inventory administration and delivery implemented end to end.
 - [ ] Merchant/network terms reviewed before each store is enabled.
 
 ## Infrastructure
-- [ ] Cosmos resources deployed and transactional behavior tested live.
+- [ ] Azure SQL resources deployed and transactional behavior tested live.
 - [ ] Azure Static Web Apps production hosting deployed with Entra and secrets configured.
 - [ ] Monitoring, alerts, backup/recovery and rollback tested.
 

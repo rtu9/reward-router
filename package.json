@@ -25,7 +25,6 @@
     "check:ci": "npm run prisma:validate && npm run check && npm run typecheck && npm run test:coverage && npm run build",
     "env:check": "tsx scripts/validate-env.ts",
     "env:check:production": "NODE_ENV=production tsx scripts/validate-env.ts",
-    "seed:test": "tsx scripts/seed-test.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "db:migrate:deploy": "prisma migrate deploy",

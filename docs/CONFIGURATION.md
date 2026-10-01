@@ -1,9 +1,9 @@
 # Configuration
 
-Business values are runtime configuration, not hardcoded merchant logic.
+Required production values are `APP_URL`, a Prisma SQL Server `DATABASE_URL` for Azure SQL with certificate validation enabled, `GIFT_CARD_ENCRYPTION_KEY`, and real affiliate adapter secrets when an adapter is enabled.
 
-Required production categories: `APP_URL`, authentication secrets/provider settings, `DATABASE_MODE=cosmos`, Cosmos endpoint/key/database/container, `GIFT_CARD_ENCRYPTION_KEY`, affiliate adapter secrets, and administrator identity configuration.
+Azure Static Web Apps supplies the authenticated client principal. No development authentication provider or runtime test account is allowed.
 
-Tunable values include `DEFAULT_PLATFORM_FEE_BPS`, `MINIMUM_REDEMPTION_PAISE`, `MAXIMUM_REDEMPTION_PAISE`, and `RECONCILIATION_BATCH_SIZE`. Store-specific fee/share configuration should eventually be admin-managed and captured immutably at activation so later configuration changes cannot rewrite historical rewards.
+Tunable values are `DEFAULT_PLATFORM_FEE_BPS`, `MINIMUM_REDEMPTION_PAISE`, `MAXIMUM_REDEMPTION_PAISE`, and `RECONCILIATION_BATCH_SIZE`. The fee defaults to 0 basis points and is snapshotted at activation.
 
-Do not expose secrets through `NEXT_PUBLIC_*` variables.
+Never expose secrets through `NEXT_PUBLIC_*`.

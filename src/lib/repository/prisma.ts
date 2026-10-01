@@ -20,6 +20,11 @@ function toRecord(store: {
 }
 
 export class PrismaStoreRepository implements StoreRepository {
+  async listAllStores() {
+    const stores = await prisma.store.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }] });
+    return stores.map(toRecord);
+  }
+
   async listEnabledStores() {
     const stores = await prisma.store.findMany({
       where: { enabled: true },

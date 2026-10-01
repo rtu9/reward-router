@@ -159,6 +159,8 @@ model RewardLedgerEntry {
   redeemableDeltaPaise   BigInt   @default(0) @db.BigInt
   lifetimeDeltaPaise     BigInt   @default(0) @db.BigInt
   debtDeltaPaise         BigInt   @default(0) @db.BigInt
+  reservedDeltaPaise     BigInt   @default(0) @db.BigInt
+  redeemedDeltaPaise     BigInt   @default(0) @db.BigInt
   referenceType          String   @db.NVarChar(48)
   referenceId    String   @db.NVarChar(128)
   createdAt      DateTime @default(now())
@@ -175,6 +177,8 @@ model BalanceProjection {
   redeemablePaise BigInt   @default(0) @db.BigInt
   lifetimePaise   BigInt   @default(0) @db.BigInt
   debtPaise       BigInt   @default(0) @db.BigInt
+  reservedPaise   BigInt   @default(0) @db.BigInt
+  redeemedPaise   BigInt   @default(0) @db.BigInt
   version         Int      @default(0)
   updatedAt       DateTime @updatedAt
   user            AppUser  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)

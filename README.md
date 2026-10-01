@@ -6,13 +6,13 @@ Transparent affiliate rewards based on the exact commission received for each tr
 Pending appears only when an authenticated affiliate source reports a matching conversion. Redeemable increases only after that exact commission is reconciled as settled. Reward sharing/platform fee is configuration rather than merchant-specific hardcoding.
 
 ## Stack
-Next.js, TypeScript, daisyUI/Tailwind, Azure Cosmos DB, Vitest, Playwright, Biome, GitHub Actions, CodeQL.
+Next.js, TypeScript, daisyUI/Tailwind, Prisma ORM, Azure SQL Database, Azure Static Web Apps, Vitest, Playwright, Biome, GitHub Actions, and CodeQL.
 
-## Development
-Use Node 22. The first GitHub CI bootstrap may generate `package-lock.json` as a one-day artifact; after it is committed, CI must use `npm ci` exclusively.
+## Persistence
+Azure SQL is the sole application database. Prisma is the application data-access and migration layer. There is no memory/Cosmos runtime fallback and no production seed data.
 
-## Documentation
-Start at `docs/START-HERE.md`. `AGENTS.md` defines engineering rules. `docs/VALIDATION.md` records executed evidence; `docs/PRODUCTION-READINESS.md` tracks remaining gates.
+## Hosting
+Azure Static Web Apps is the target host. The Free plan is the initial target; correctness does not depend on a paid plan.
 
-## AI
-No AI feature is required by the current product, so no AI provider dependency is included.
+## CI
+GitHub CI uses disposable SQL Server with the same Prisma provider as Azure SQL. It creates exactly one synthetic account solely for authentication/RBAC verification and no synthetic business or financial records.

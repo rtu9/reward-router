@@ -35,7 +35,7 @@ function validateStore(value: unknown): StoreRecord {
 export async function GET() {
   try {
     await requirePrincipal("admin");
-    return Response.json({ stores: await createStoreRepository().listEnabledStores() }, { headers: { "cache-control": "no-store" } });
+    return Response.json({ stores: await createStoreRepository().listAllStores() }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
     const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : 500;

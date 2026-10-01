@@ -12,6 +12,8 @@ export interface LedgerMutation {
   redeemableDeltaPaise?: bigint;
   lifetimeDeltaPaise?: bigint;
   debtDeltaPaise?: bigint;
+  reservedDeltaPaise?: bigint;
+  redeemedDeltaPaise?: bigint;
 }
 
 const MAX_TRANSACTION_RETRIES = 5;
@@ -22,6 +24,8 @@ function deltas(input: LedgerMutation) {
     redeemable: input.redeemableDeltaPaise ?? 0n,
     lifetime: input.lifetimeDeltaPaise ?? 0n,
     debt: input.debtDeltaPaise ?? 0n,
+    reserved: input.reservedDeltaPaise ?? 0n,
+    redeemed: input.redeemedDeltaPaise ?? 0n,
   };
 }
 
@@ -49,6 +53,8 @@ export async function appendLedgerMutation(input: LedgerMutation) {
             redeemablePaise: current.redeemablePaise + delta.redeemable,
             lifetimePaise: current.lifetimePaise + delta.lifetime,
             debtPaise: current.debtPaise + delta.debt,
+            reservedPaise: current.reservedPaise + delta.reserved,
+            redeemedPaise: current.redeemedPaise + delta.redeemed,
           };
           if (Object.values(next).some((value) => value < 0n)) throw new Error("LEDGER_PROJECTION_WOULD_BE_NEGATIVE");
 
@@ -62,6 +68,8 @@ export async function appendLedgerMutation(input: LedgerMutation) {
               redeemableDeltaPaise: delta.redeemable,
               lifetimeDeltaPaise: delta.lifetime,
               debtDeltaPaise: delta.debt,
+              reservedDeltaPaise: delta.reserved,
+              redeemedDeltaPaise: delta.redeemed,
               referenceType: input.referenceType,
               referenceId: input.referenceId,
             },

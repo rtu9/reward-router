@@ -10,6 +10,7 @@ export interface StoreRecord {
   updatedAt: string;
 }
 export interface StoreRepository {
+  listAllStores(): Promise<StoreRecord[]>;
   listEnabledStores(): Promise<StoreRecord[]>;
   getStoreBySlug(slug: string): Promise<StoreRecord | null>;
   upsertStore(store: StoreRecord): Promise<StoreRecord>;

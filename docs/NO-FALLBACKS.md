@@ -1,5 +1,7 @@
 # No production fallbacks
 
-Production must never silently substitute memory storage, development authentication, dummy merchants, fake orders, synthetic balances, simulated affiliate approval/settlement, or placeholder reward inventory when a required provider or configuration is unavailable.
+Production must never silently substitute memory storage, an alternate database, development authentication, dummy merchants, fake orders, synthetic balances, simulated affiliate approval/settlement, or placeholder reward inventory.
 
-Failure must be explicit, observable, and non-financial. Synthetic fixtures are allowed only in deterministic tests.
+Azure SQL through Prisma is the sole application persistence path. Missing configuration or unavailable durable storage must fail explicitly and must not create financial state.
+
+The only synthetic account permitted is the single ephemeral SQL identity created inside GitHub Actions for deterministic authentication/RBAC tests. No synthetic merchant, affiliate, settlement, financial, redemption, or gift-card records are permitted.
