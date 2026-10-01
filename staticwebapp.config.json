@@ -2,33 +2,23 @@
   "routes": [
     {
       "route": "/dashboard*",
-      "allowedRoles": [
-        "authenticated"
-      ]
+      "allowedRoles": ["authenticated"]
     },
     {
       "route": "/redeem/*",
-      "allowedRoles": [
-        "authenticated"
-      ]
+      "allowedRoles": ["authenticated"]
     },
     {
       "route": "/orders/*",
-      "allowedRoles": [
-        "authenticated"
-      ]
+      "allowedRoles": ["authenticated"]
     },
     {
       "route": "/admin*",
-      "allowedRoles": [
-        "admin"
-      ]
+      "allowedRoles": ["admin"]
     },
     {
       "route": "/api/me",
-      "allowedRoles": [
-        "authenticated"
-      ]
+      "allowedRoles": ["authenticated"]
     }
   ],
   "responseOverrides": {

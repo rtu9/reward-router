@@ -19,7 +19,8 @@ function decodePrincipal(value: string): AppPrincipal {
   } catch {
     throw new Error("INVALID_CLIENT_PRINCIPAL");
   }
-  if (!parsed.userId || !parsed.userDetails || !Array.isArray(parsed.userRoles)) throw new Error("INVALID_CLIENT_PRINCIPAL");
+  if (!parsed.userId || !parsed.userDetails || !Array.isArray(parsed.userRoles))
+    throw new Error("INVALID_CLIENT_PRINCIPAL");
   const roles = parsed.userRoles.filter((role): role is AppRole => role === "authenticated" || role === "admin");
   if (!roles.includes("authenticated")) throw new Error("AUTHENTICATION_REQUIRED");
   return { userId: parsed.userId, email: parsed.userDetails, roles };

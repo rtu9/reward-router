@@ -20,9 +20,15 @@ export default async function StoresPage() {
               <article className="card bg-base-100 shadow-sm" key={store.id}>
                 <div className="card-body">
                   <h2 className="card-title">{store.name}</h2>
-                  <p className="text-sm text-base-content/70">Rewards use the commission actually reported and settled.</p>
+                  <p className="text-sm text-base-content/70">
+                    Rewards use the commission actually reported and settled.
+                  </p>
                   <div className="card-actions mt-3 justify-end">
-                    <Link className="btn btn-primary" href={`/api/go/${encodeURIComponent(store.slug)}`} prefetch={false}>
+                    <Link
+                      className="btn btn-primary"
+                      href={`/api/go/${encodeURIComponent(store.slug)}`}
+                      prefetch={false}
+                    >
                       Shop with tracking
                     </Link>
                   </div>
@@ -38,7 +44,9 @@ export default async function StoresPage() {
     return (
       <div>
         <h1 className="text-4xl font-bold">Stores</h1>
-        <div className="alert alert-error mt-8" role="alert">Store catalog unavailable: {message}</div>
+        <div className="alert alert-error mt-8" role="alert">
+          Store catalog unavailable: {message}
+        </div>
       </div>
     );
   }

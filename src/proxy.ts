@@ -1,11 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-interface PrincipalShape { userRoles?: string[] }
+interface PrincipalShape {
+  userRoles?: string[];
+}
 function rolesFrom(request: NextRequest) {
   const productionPrincipal = request.headers.get("x-ms-client-principal");
-  const ciPrincipal = process.env.CI === "true" && process.env.NODE_ENV !== "production" && process.env.CI_AUTH_TESTING === "true"
-    ? request.headers.get("x-ci-client-principal")
-    : null;
+  const ciPrincipal =
+    process.env.CI === "true" && process.env.NODE_ENV !== "production" && process.env.CI_AUTH_TESTING === "true"
+      ? request.headers.get("x-ci-client-principal")
+      : null;
   const encoded = productionPrincipal ?? ciPrincipal;
   if (!encoded) return [];
   try {

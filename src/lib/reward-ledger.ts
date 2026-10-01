@@ -86,7 +86,11 @@ export async function appendLedgerMutation(input: LedgerMutation) {
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 5_000, timeout: 10_000 },
       );
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034" && attempt + 1 < MAX_TRANSACTION_RETRIES) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034" &&
+        attempt + 1 < MAX_TRANSACTION_RETRIES
+      ) {
         continue;
       }
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

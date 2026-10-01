@@ -10,14 +10,22 @@ function validateStore(value: unknown): StoreRecord {
   if (!value || typeof value !== "object") throw new Error("INVALID_STORE");
   const input = value as Record<string, unknown>;
   if (typeof input.slug !== "string" || !slugPattern.test(input.slug)) throw new Error("INVALID_STORE_SLUG");
-  if (typeof input.name !== "string" || input.name.trim().length < 2 || input.name.length > 120) throw new Error("INVALID_STORE_NAME");
-  if (typeof input.network !== "string" || input.network.trim().length < 2 || input.network.length > 80) throw new Error("INVALID_NETWORK");
-  if (typeof input.trackingParameter !== "string" || !parameterPattern.test(input.trackingParameter)) throw new Error("INVALID_TRACKING_PARAMETER");
+  if (typeof input.name !== "string" || input.name.trim().length < 2 || input.name.length > 120)
+    throw new Error("INVALID_STORE_NAME");
+  if (typeof input.network !== "string" || input.network.trim().length < 2 || input.network.length > 80)
+    throw new Error("INVALID_NETWORK");
+  if (typeof input.trackingParameter !== "string" || !parameterPattern.test(input.trackingParameter))
+    throw new Error("INVALID_TRACKING_PARAMETER");
   if (typeof input.enabled !== "boolean") throw new Error("INVALID_STORE_ENABLED");
-  if (typeof input.incentivePermissionVerifiedAt !== "string" || !Number.isFinite(Date.parse(input.incentivePermissionVerifiedAt))) throw new Error("INVALID_INCENTIVE_PERMISSION_DATE");
+  if (
+    typeof input.incentivePermissionVerifiedAt !== "string" ||
+    !Number.isFinite(Date.parse(input.incentivePermissionVerifiedAt))
+  )
+    throw new Error("INVALID_INCENTIVE_PERMISSION_DATE");
   if (typeof input.destinationUrl !== "string") throw new Error("INVALID_DESTINATION_URL");
   const destination = new URL(input.destinationUrl);
-  if (destination.protocol !== "https:" || ["localhost", "127.0.0.1", "::1"].includes(destination.hostname)) throw new Error("INVALID_DESTINATION_URL");
+  if (destination.protocol !== "https:" || ["localhost", "127.0.0.1", "::1"].includes(destination.hostname))
+    throw new Error("INVALID_DESTINATION_URL");
   const now = new Date().toISOString();
   return {
     id: typeof input.id === "string" && input.id.length > 0 ? input.id : randomUUID(),
@@ -35,7 +43,10 @@ function validateStore(value: unknown): StoreRecord {
 export async function GET() {
   try {
     await requirePrincipal("admin");
-    return Response.json({ stores: await createStoreRepository().listAllStores() }, { headers: { "cache-control": "no-store" } });
+    return Response.json(
+      { stores: await createStoreRepository().listAllStores() },
+      { headers: { "cache-control": "no-store" } },
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
     const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : 500;
@@ -54,7 +65,14 @@ export async function POST(request: Request) {
     return Response.json(await createStoreRepository().upsertStore(store), { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
-    const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : message.startsWith("INVALID_") ? 400 : 500;
+    const status =
+      message === "AUTHENTICATION_REQUIRED"
+        ? 401
+        : message === "AUTHORIZATION_REQUIRED"
+          ? 403
+          : message.startsWith("INVALID_")
+            ? 400
+            : 500;
     return Response.json({ error: message }, { status });
   }
 }

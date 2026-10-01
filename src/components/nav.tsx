@@ -10,10 +10,18 @@ export function Nav() {
           </Link>
         </div>
         <nav className="navbar-end gap-1">
-          <Link className="btn btn-ghost btn-sm" href="/stores">Stores</Link>
-          <Link className="btn btn-ghost btn-sm" href="/orders">Orders</Link>
-          <Link className="btn btn-ghost btn-sm" href="/redeem">Redeem</Link>
-          <Link className="btn btn-primary btn-sm" href="/dashboard">Dashboard</Link>
+          <Link className="btn btn-ghost btn-sm" href="/stores">
+            Stores
+          </Link>
+          <Link className="btn btn-ghost btn-sm" href="/orders">
+            Orders
+          </Link>
+          <Link className="btn btn-ghost btn-sm" href="/redeem">
+            Redeem
+          </Link>
+          <Link className="btn btn-primary btn-sm" href="/dashboard">
+            Dashboard
+          </Link>
         </nav>
       </div>
     </header>
