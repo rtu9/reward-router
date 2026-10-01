@@ -1,13 +1,12 @@
 import { getRuntimeConfig } from "@/lib/config/runtime";
-import { createStoreRepository } from "@/lib/repository";
+import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   try {
-    const config = getRuntimeConfig();
-    const repository = createStoreRepository();
-    await repository.listEnabledStores();
+    getRuntimeConfig();
+    await prisma.$queryRaw`SELECT 1 AS ready`;
     return Response.json(
-      { ok: true, service: "reward-router", databaseMode: config.databaseMode },
+      { ok: true, service: "reward-router", database: "azure-sql" },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (error) {
