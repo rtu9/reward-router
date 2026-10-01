@@ -10,51 +10,52 @@ concurrency:
 jobs:
   app:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     services:
-      postgres:
-        image: postgres:17-alpine
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
         env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: reward_router_ci
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: "CiSql2026!Strong"
         ports:
-          - 5432:5432
+          - 1433:1433
         options: >-
-          --health-cmd "pg_isready -U ci -d reward_router_ci"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'CiSql2026!Strong' -C -Q 'SELECT 1' || exit 1"
           --health-interval 10s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 12
     env:
       CI: "true"
       NEXT_TELEMETRY_DISABLED: "1"
-      PGPASSWORD: ci-only-password
+      DATABASE_URL: "sqlserver://127.0.0.1:1433;database=reward_router_ci;user=sa;password=CiSql2026!Strong;encrypt=true;trustServerCertificate=true;schema=dbo"
+      MASTER_DATABASE_URL: "sqlserver://127.0.0.1:1433;database=master;user=sa;password=CiSql2026!Strong;encrypt=true;trustServerCertificate=true;schema=dbo"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
       - name: Pin npm version
         run: npm install --global npm@10.9.2 --no-audit --no-fund
-      - name: Install dependencies from lockfile
-        run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Bootstrap Prisma dependencies and refresh lockfile
+        run: npm install --legacy-peer-deps --ignore-scripts
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+      - name: Create isolated CI database
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf "IF DB_ID(N'reward_router_ci') IS NULL CREATE DATABASE [reward_router_ci];\n" |
+            npx prisma db execute --url "$MASTER_DATABASE_URL" --stdin
+      - name: Apply Prisma schema to disposable SQL Server
+        run: npm run db:push:ci
       - name: Create the single CI identity in SQL and derive role principals
         shell: bash
         run: |
           set -euo pipefail
-          psql -h 127.0.0.1 -U ci -d reward_router_ci -v ON_ERROR_STOP=1 -f tests/fixtures/ci-auth.sql
-          identity="$(psql -h 127.0.0.1 -U ci -d reward_router_ci -Atc "SELECT user_id || '|' || email FROM ci_identity LIMIT 1")"
-          user_id="${identity%%|*}"
-          email="${identity#*|}"
-          authenticated_count="$(psql -h 127.0.0.1 -U ci -d reward_router_ci -Atc "SELECT count(*) FROM ci_identity_role WHERE user_id='${user_id}' AND role='authenticated'")"
-          admin_count="$(psql -h 127.0.0.1 -U ci -d reward_router_ci -Atc "SELECT count(*) FROM ci_identity_role WHERE user_id='${user_id}' AND role='admin'")"
-          test "$authenticated_count" = "1"
-          test "$admin_count" = "1"
-          user_json="$(printf '{\"userId\":\"%s\",\"userDetails\":\"%s\",\"userRoles\":[\"authenticated\"]}' "$user_id" "$email")"
-          admin_json="$(printf '{\"userId\":\"%s\",\"userDetails\":\"%s\",\"userRoles\":[\"authenticated\",\"admin\"]}' "$user_id" "$email")"
-          echo "CI_USER_PRINCIPAL=$(printf '%s' "$user_json" | base64 -w0)" >> "$GITHUB_ENV"
-          echo "CI_ADMIN_PRINCIPAL=$(printf '%s' "$admin_json" | base64 -w0)" >> "$GITHUB_ENV"
+          npx tsx scripts/create-ci-identity.ts >> "$GITHUB_ENV"
+      - name: Validate Prisma schema
+        run: npm run prisma:validate
       - run: npm run check
       - run: npm run typecheck
       - run: npm run test:coverage
@@ -62,12 +63,17 @@ jobs:
       - run: npm run build
         env:
           APP_URL: https://ci.example.invalid
-          DATABASE_MODE: memory
       - run: npx playwright install --with-deps chromium
       - name: Execute deterministic browser journeys - repeat 1
         run: npm run test:e2e
       - name: Execute deterministic browser journeys - repeat 2
         run: npm run test:e2e
+      - name: Upload refreshed lockfile
+        uses: actions/upload-artifact@v7
+        with:
+          name: prisma-package-lock
+          path: package-lock.json
+          retention-days: 1
       - name: Upload failure artifacts
         if: failure()
         uses: actions/upload-artifact@v7
