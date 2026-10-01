@@ -19,10 +19,10 @@ function positiveInteger(value: string | undefined, fallback: number, name: stri
   return resolved;
 }
 
-function validateDatabaseUrl(value: string | undefined) {
+function validateDatabaseUrl(value: string | undefined, nodeEnv: string | undefined) {
   if (!value) throw new Error("MISSING_DATABASE_URL");
   if (!value.startsWith("sqlserver://")) throw new Error("DATABASE_URL_MUST_USE_SQLSERVER");
-  if (process.env.NODE_ENV === "production" && /trustServerCertificate=true/i.test(value)) {
+  if (nodeEnv === "production" && /trustServerCertificate=true/i.test(value)) {
     throw new Error("PRODUCTION_DATABASE_MUST_VALIDATE_TLS");
   }
   return value;
@@ -33,7 +33,7 @@ export function getRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RuntimeC
   const maximumRedemptionPaise = positiveInteger(env.MAXIMUM_REDEMPTION_PAISE, 1_000_000, "MAXIMUM_REDEMPTION_PAISE");
   if (minimumRedemptionPaise > maximumRedemptionPaise) throw new Error("INVALID_REDEMPTION_RANGE");
   return {
-    databaseUrl: validateDatabaseUrl(env.DATABASE_URL),
+    databaseUrl: validateDatabaseUrl(env.DATABASE_URL, env.NODE_ENV),
     appUrl: env.APP_URL,
     defaultPlatformFeeBps: nonNegativeBps(env.DEFAULT_PLATFORM_FEE_BPS, 0, "DEFAULT_PLATFORM_FEE_BPS"),
     minimumRedemptionPaise,
