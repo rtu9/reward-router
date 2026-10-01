@@ -39,6 +39,12 @@ jobs:
         run: npm install --global npm@10.9.2 --no-audit --no-fund
       - name: Bootstrap Prisma dependencies and refresh lockfile
         run: npm install --legacy-peer-deps --ignore-scripts
+      - name: Upload refreshed lockfile
+        uses: actions/upload-artifact@v7
+        with:
+          name: prisma-package-lock
+          path: package-lock.json
+          retention-days: 1
       - name: Generate Prisma client
         run: npm run prisma:generate
       - name: Create isolated CI database
@@ -68,12 +74,6 @@ jobs:
         run: npm run test:e2e
       - name: Execute deterministic browser journeys - repeat 2
         run: npm run test:e2e
-      - name: Upload refreshed lockfile
-        uses: actions/upload-artifact@v7
-        with:
-          name: prisma-package-lock
-          path: package-lock.json
-          retention-days: 1
       - name: Upload failure artifacts
         if: failure()
         uses: actions/upload-artifact@v7
