@@ -18,5 +18,5 @@ test("liveness and readiness are distinct and deterministic", async ({ request }
   await expect(live.json()).resolves.toMatchObject({ ok: true, service: "reward-router" });
   const ready = await request.get("/api/ready");
   expect(ready.ok()).toBe(true);
-  await expect(ready.json()).resolves.toMatchObject({ ok: true, service: "reward-router", databaseMode: "memory" });
+  await expect(ready.json()).resolves.toMatchObject({ ok: true, service: "reward-router", database: "azure-sql" });
 });

@@ -37,3 +37,31 @@ test("authenticated user without admin role receives forbidden", async ({ page }
   expect(response?.status()).toBe(403);
   await expect(page.getByRole("heading", { name: "Operations" })).toHaveCount(0);
 });
+
+
+test("authenticated account pages use durable SQL state without business fixtures", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-ci-client-principal": required(userPrincipal, "CI_USER_PRINCIPAL") });
+
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByText("₹0.00")).toHaveCount(3);
+
+  await page.goto("/orders");
+  await expect(page.getByText("No affiliate conversion has been attributed to your account yet.")).toBeVisible();
+
+  await page.goto("/redeem");
+  await expect(page.getByText("No issuer-backed gift-card inventory is currently available.")).toBeVisible();
+});
+
+test("admin store API enforces roles without creating merchant fixtures", async ({ request }) => {
+  const userResponse = await request.get("/api/admin/stores", {
+    headers: { "x-ci-client-principal": required(userPrincipal, "CI_USER_PRINCIPAL") },
+  });
+  expect(userResponse.status()).toBe(403);
+
+  const adminResponse = await request.get("/api/admin/stores", {
+    headers: { "x-ci-client-principal": required(adminPrincipal, "CI_ADMIN_PRINCIPAL") },
+  });
+  expect(adminResponse.status()).toBe(200);
+  await expect(adminResponse.json()).resolves.toEqual({ stores: [] });
+});
