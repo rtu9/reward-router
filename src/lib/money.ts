@@ -15,3 +15,11 @@ export function formatInr(paise: number) {
   if (!Number.isSafeInteger(paise)) throw new Error("INVALID_MONEY_VALUE");
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 }
+
+export function formatInrBigInt(paise: bigint) {
+  const negative = paise < 0n;
+  const absolute = negative ? -paise : paise;
+  const rupees = absolute / 100n;
+  const remainder = (absolute % 100n).toString().padStart(2, "0");
+  return `${negative ? "-" : ""}₹${rupees.toLocaleString("en-IN")}.${remainder}`;
+}
