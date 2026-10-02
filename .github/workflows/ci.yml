@@ -37,7 +37,7 @@ jobs:
       - run: npm run db:migrate
       - name: Create the single CI identity and principals
         shell: bash
-        run: npm run ci:create-identity >> "$GITHUB_ENV"
+        run: npm run --silent ci:create-identity >> "$GITHUB_ENV"
       - run: npm run db:check
       - run: npm run check
       - run: npm run typecheck
