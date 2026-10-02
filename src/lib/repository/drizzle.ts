@@ -5,8 +5,13 @@ import type { StoreRecord, StoreRepository } from "@/lib/repository/types";
 
 function toRecord(store: typeof stores.$inferSelect): StoreRecord {
   return {
-    id: store.id, slug: store.slug, name: store.name, destinationUrl: store.destinationUrl,
-    network: store.network, trackingParameter: store.trackingParameter, enabled: store.enabled,
+    id: store.id,
+    slug: store.slug,
+    name: store.name,
+    destinationUrl: store.destinationUrl,
+    network: store.network,
+    trackingParameter: store.trackingParameter,
+    enabled: store.enabled,
     incentivePermissionVerifiedAt: store.incentivePermissionVerifiedAt.toISOString(),
     updatedAt: store.updatedAt.toISOString(),
   };
@@ -17,7 +22,15 @@ export class DrizzleStoreRepository implements StoreRepository {
     return (await (await getDb()).select().from(stores).orderBy(asc(stores.name), asc(stores.id))).map(toRecord);
   }
   async listEnabledStores() {
-    return (await (await getDb()).select().from(stores).where(eq(stores.enabled, true)).orderBy(asc(stores.name), asc(stores.id))).map(toRecord);
+    return (
+      await (
+        await getDb()
+      )
+        .select()
+        .from(stores)
+        .where(eq(stores.enabled, true))
+        .orderBy(asc(stores.name), asc(stores.id))
+    ).map(toRecord);
   }
   async getStoreBySlug(slug: string) {
     const row = (await (await getDb()).select().from(stores).where(eq(stores.slug, slug)))[0];
@@ -28,9 +41,14 @@ export class DrizzleStoreRepository implements StoreRepository {
     return db.transaction(async (tx) => {
       const existing = (await tx.select().from(stores).where(eq(stores.id, store.id)))[0];
       const values = {
-        slug: store.slug, name: store.name, destinationUrl: store.destinationUrl, network: store.network,
-        trackingParameter: store.trackingParameter, enabled: store.enabled,
-        incentivePermissionVerifiedAt: new Date(store.incentivePermissionVerifiedAt), updatedAt: new Date(store.updatedAt),
+        slug: store.slug,
+        name: store.name,
+        destinationUrl: store.destinationUrl,
+        network: store.network,
+        trackingParameter: store.trackingParameter,
+        enabled: store.enabled,
+        incentivePermissionVerifiedAt: new Date(store.incentivePermissionVerifiedAt),
+        updatedAt: new Date(store.updatedAt),
       };
       if (existing) await tx.update(stores).set(values).where(eq(stores.id, store.id));
       else await tx.insert(stores).values({ id: store.id, ...values });

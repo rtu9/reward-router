@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/node-mssql";
-import mssql from "mssql";
 import type { ConnectionPool } from "mssql";
+import mssql from "mssql";
 import { getRuntimeConfig } from "@/lib/config/runtime";
 
 const globalDatabase = globalThis as unknown as { rewardRouterPool?: Promise<ConnectionPool> };

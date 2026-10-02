@@ -7,7 +7,16 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!!node_modules", "!!.next", "!!.netlify", "!!coverage", "!!playwright-report", "!!test-results", "!!drizzle/**/*.json"]
+    "includes": [
+      "**",
+      "!!node_modules",
+      "!!.next",
+      "!!.netlify",
+      "!!coverage",
+      "!!playwright-report",
+      "!!test-results",
+      "!!drizzle/**/*.json"
+    ]
   },
   "formatter": {
     "enabled": true,
