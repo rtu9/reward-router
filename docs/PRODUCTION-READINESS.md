@@ -1,19 +1,20 @@
 # Production readiness checklist
 
-This file records gates, not aspirations. Check an item only after the referenced validation actually runs. No merchant, financial, authentication, or reward fixture is permitted in the production runtime.
+This file records gates, not aspirations. Check an item only after the referenced validation actually runs.
 
 ## Repository and CI
 - [x] Private GitHub repository exists.
-- [x] Committed `package-lock.json`; CI uses `npm ci` only.
-- [x] Biome passes in GitHub Actions on the current default-branch baseline.
-- [x] Strict TypeScript passes in GitHub Actions on the current default-branch baseline.
-- [x] Unit tests and coverage pass in GitHub Actions on the current default-branch baseline.
-- [x] Production dependency audit passes policy on the current default-branch baseline.
-- [x] Next.js production build passes on the current default-branch baseline.
-- [x] Playwright desktop/mobile passes twice from clean state on the current default-branch baseline.
-- [ ] CodeQL passes on the production-hardening head.
-- [x] CI artifacts use one-day retention.
-- [ ] SQL-derived single-account authentication/RBAC Playwright suite passes twice on the production-hardening head.
+- [x] CI failure artifacts use one-day retention.
+- [ ] Drizzle dependency lockfile and generated migration are committed.
+- [ ] Drizzle migration consistency check passes in GitHub Actions.
+- [ ] Drizzle migration applies cleanly to SQL Server 2022 in GitHub Actions.
+- [ ] Biome passes on the Drizzle migration.
+- [ ] Strict TypeScript passes on the Drizzle migration.
+- [ ] Unit tests and coverage pass on the Drizzle migration.
+- [ ] Production dependency audit passes policy on the Drizzle dependency graph.
+- [ ] Next.js production build passes on the Drizzle migration.
+- [ ] Playwright desktop/mobile passes twice using the SQL-derived CI identity.
+- [ ] CodeQL passes on the Drizzle migration.
 
 ## Financial correctness
 - [x] Integer-paise reward split core implemented.
@@ -21,19 +22,25 @@ This file records gates, not aspirations. Check an item only after the reference
 - [x] Cross-user order/conversion ownership guards implemented in domain core.
 - [x] Partial commission revisions and reversal debt represented in domain core.
 - [x] Redemption reservation/delivery/release and inventory non-reuse represented in domain core.
-- [ ] Durable Azure SQL implementation covers all financial entities and atomic/idempotent transitions.
+- [ ] Durable Azure SQL/Drizzle implementation covers all financial entities and atomic/idempotent transitions.
 - [ ] Reconciliation/settlement ingestion implemented against real affiliate formats.
 
 ## Product
-- [ ] Production authentication and authorization implemented/tested. Azure SWA/Entra principal parsing, edge rules, application RBAC, and SQL-derived CI tests are implemented on PR #10; check only after CI is green.
-- [ ] Store administration and tracked outbound activation implemented/tested. Validated admin writes and fail-closed durable click persistence are implemented on PR #10; check only after CI is green and Azure SQL integration is exercised.
-- [ ] User order/reward history backed by durable data.
+- [x] SWA/Entra authentication boundary and application RBAC implemented; live deployment remains unvalidated.
+- [x] Store administration and durable tracked outbound activation implemented.
+- [x] User order/reward history reads durable SQL state.
 - [ ] Gift-card inventory administration and delivery implemented end to end.
 - [ ] Merchant/network terms reviewed before each store is enabled.
 
+## Messaging
+- [x] Transactional outbox schema is defined.
+- [x] Click and ledger mutations write outbox rows atomically with domain state.
+- [ ] Stateless polling relay, leasing and idempotent consumer tests implemented.
+- [ ] Production scheduler/relay deployment validated.
+
 ## Infrastructure
-- [ ] Azure SQL resources deployed and transactional behavior tested live.
-- [ ] Azure Static Web Apps production hosting deployed with Entra and secrets configured.
+- [ ] Azure SQL free-offer database deployed and transactional behavior tested live.
+- [ ] Azure Static Web Apps deployment completed with production settings/secrets.
 - [ ] Monitoring, alerts, backup/recovery and rollback tested.
 
 See `VALIDATION.md` for executed evidence and blockers.

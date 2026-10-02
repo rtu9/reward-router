@@ -1,33 +1,26 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import { appUsers, balanceProjections, clicks, outboxMessages } from "@/db/schema";
 import type { AppPrincipal } from "@/lib/auth";
 import { getRuntimeConfig } from "@/lib/config/runtime";
-import { prisma } from "@/lib/prisma";
 import type { StoreRecord } from "@/lib/repository/types";
 
 export async function createTrackedDestination(principal: AppPrincipal, store: StoreRecord) {
   const config = getRuntimeConfig();
   const clickId = randomUUID();
   const trackingToken = randomBytes(24).toString("base64url");
-
-  await prisma.$transaction(async (tx) => {
-    await tx.appUser.upsert({
-      where: { id: principal.userId },
-      create: { id: principal.userId, email: principal.email },
-      update: { email: principal.email },
-    });
-    await tx.click.create({
-      data: {
-        id: clickId,
-        trackingToken,
-        userId: principal.userId,
-        storeId: store.id,
-        storeSlug: store.slug,
-        network: store.network,
-        platformFeeBps: config.defaultPlatformFeeBps,
-      },
-    });
+  const now = new Date();
+  const db = await getDb();
+  await db.transaction(async (tx) => {
+    const user = (await tx.select().from(appUsers).where(eq(appUsers.id, principal.userId)))[0];
+    if (user) await tx.update(appUsers).set({ email: principal.email, updatedAt: now }).where(eq(appUsers.id, principal.userId));
+    else await tx.insert(appUsers).values({ id: principal.userId, email: principal.email, createdAt: now, updatedAt: now });
+    const balance = (await tx.select().from(balanceProjections).where(eq(balanceProjections.userId, principal.userId)))[0];
+    if (!balance) await tx.insert(balanceProjections).values({ userId: principal.userId, updatedAt: now });
+    await tx.insert(clicks).values({ id: clickId, trackingToken, userId: principal.userId, storeId: store.id, storeSlug: store.slug, network: store.network, platformFeeBps: config.defaultPlatformFeeBps, createdAt: now });
+    await tx.insert(outboxMessages).values({ id: randomUUID(), topic: "affiliate.click.created", messageKey: clickId, payload: JSON.stringify({ clickId, userId: principal.userId, storeId: store.id, network: store.network, createdAt: now.toISOString() }), status: "pending", availableAt: now, attempts: 0, createdAt: now });
   });
-
   const destination = new URL(store.destinationUrl);
   destination.searchParams.set(store.trackingParameter, trackingToken);
   return { clickId, trackingToken, destination: destination.toString() };

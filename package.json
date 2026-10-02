@@ -1,56 +1,16 @@
 {
-  "name": "reward-router",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "packageManager": "npm@10.9.2",
-  "engines": {
-    "node": ">=22.16.0 <23",
-    "npm": ">=10.9.0"
+  "name":"reward-router","version":"1.0.0","private":true,"type":"module","packageManager":"npm@10.9.2",
+  "engines":{"node":">=22.16.0 <23","npm":">=10.9.0"},
+  "scripts":{
+    "dev":"next dev","build":"next build","start":"next start",
+    "lint":"biome lint . --reporter=summary","format":"biome format --write .","format:check":"biome format . --reporter=summary",
+    "check":"biome check . --reporter=summary","check:fix":"biome check --write .","typecheck":"tsc --noEmit",
+    "test":"vitest run","test:coverage":"vitest run --coverage","test:e2e":"playwright test","test:e2e:repeat":"playwright test && playwright test",
+    "check:ci":"npm run db:check && npm run check && npm run typecheck && npm run test:coverage && npm run build",
+    "db:generate":"drizzle-kit generate","db:check":"drizzle-kit check","db:prepare:ci":"tsx scripts/prepare-ci-database.ts",
+    "db:migrate":"drizzle-kit migrate","env:check":"tsx scripts/validate-env.ts","env:check:production":"NODE_ENV=production tsx scripts/validate-env.ts",
+    "ci:create-identity":"tsx scripts/create-ci-identity.ts"
   },
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "biome lint . --reporter=summary",
-    "format": "biome format --write .",
-    "format:check": "biome format . --reporter=summary",
-    "check": "biome check . --reporter=summary",
-    "check:fix": "biome check --write .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
-    "test:e2e:repeat": "playwright test && playwright test",
-    "check:ci": "npm run prisma:validate && npm run check && npm run typecheck && npm run test:coverage && npm run build",
-    "env:check": "tsx scripts/validate-env.ts",
-    "env:check:production": "NODE_ENV=production tsx scripts/validate-env.ts",
-    "prisma:generate": "prisma generate",
-    "prisma:validate": "prisma validate",
-    "db:migrate:deploy": "prisma migrate deploy",
-    "db:push:ci": "prisma db push --skip-generate",
-    "postinstall": "prisma generate"
-  },
-  "dependencies": {
-    "next": "16.3.7",
-    "react": "19.2.7",
-    "react-dom": "19.2.7",
-    "@prisma/client": "6.19.3"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.5.12",
-    "@playwright/test": "1.63.0",
-    "@tailwindcss/postcss": "4.3.3",
-    "@types/node": "26.4.1",
-    "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.7",
-    "@vitest/coverage-v8": "4.1.11",
-    "daisyui": "5.7.28",
-    "postcss": "8.5.28",
-    "tailwindcss": "4.3.3",
-    "tsx": "4.22.5",
-    "typescript": "7.0.2",
-    "vitest": "4.1.11",
-    "prisma": "6.19.3"
-  }
+  "dependencies":{"drizzle-orm":"1.0.0-rc.4","mssql":"12.7.2","next":"16.3.7","react":"19.2.7","react-dom":"19.2.7"},
+  "devDependencies":{"@biomejs/biome":"2.5.12","@playwright/test":"1.63.0","@tailwindcss/postcss":"4.3.3","@types/mssql":"12.3.0","@types/node":"26.4.1","@types/react":"19.2.18","@types/react-dom":"19.2.7","@vitest/coverage-v8":"4.1.11","daisyui":"5.7.28","drizzle-kit":"1.0.0-rc.4","postcss":"8.5.28","tailwindcss":"4.3.3","tsx":"4.22.5","typescript":"7.0.2","vitest":"4.1.11"}
 }

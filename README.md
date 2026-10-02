@@ -3,16 +3,16 @@
 Transparent affiliate rewards based on the exact commission received for each tracked order.
 
 ## Core promise
-Pending appears only when an authenticated affiliate source reports a matching conversion. Redeemable increases only after that exact commission is reconciled as settled. Reward sharing/platform fee is configuration rather than merchant-specific hardcoding.
+Pending appears only when an authenticated affiliate source reports a matching conversion. Redeemable increases only after that exact commission is reconciled as settled. Platform fee/reward-sharing configuration is operator-controlled rather than hardcoded.
 
 ## Stack
-Next.js, TypeScript, daisyUI/Tailwind, Prisma ORM, Azure SQL Database, Azure Static Web Apps, Vitest, Playwright, Biome, GitHub Actions, and CodeQL.
+Next.js App Router, TypeScript, daisyUI, Azure Static Web Apps, Azure SQL Database, Drizzle ORM and node-mssql. Stateless messaging uses a transactional outbox inspired by Eventuate Tram's SQL polling model; the Java framework itself is not embedded in the TypeScript application.
 
-## Persistence
-Azure SQL is the sole application database. Prisma is the application data-access and migration layer. There is no memory/Cosmos runtime fallback and no production seed data.
+## Development
+Create a local SQL Server database, set `DATABASE_URL`, then run `npm ci`, `npm run db:migrate`, `npm run check:ci`, and `npm run test:e2e`.
 
-## Hosting
-Azure Static Web Apps is the target host. The Free plan is the initial target; correctness does not depend on a paid plan.
+## Documentation
+Start at `docs/START-HERE.md`. Production evidence belongs in `docs/VALIDATION.md`.
 
-## CI
-GitHub CI uses disposable SQL Server with the same Prisma provider as Azure SQL. It creates exactly one synthetic account solely for authentication/RBAC verification and no synthetic business or financial records.
+## AI
+No AI feature is required by the current product, so no AI provider dependency is included.

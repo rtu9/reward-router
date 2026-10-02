@@ -12,51 +12,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
-      mssql:
+      sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
-          ACCEPT_EULA: "Y"
-          MSSQL_PID: Developer
-          MSSQL_SA_PASSWORD: "CiSql2026!Strong"
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: "CiSql2026!StrongPassword"
         ports:
           - 1433:1433
-        options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'CiSql2026!Strong' -C -Q 'SELECT 1' || exit 1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 12
     env:
       CI: "true"
+      CI_AUTH_TESTING: "true"
       NEXT_TELEMETRY_DISABLED: "1"
-      DATABASE_URL: "sqlserver://127.0.0.1:1433;database=reward_router_ci;user=sa;password=CiSql2026!Strong;encrypt=true;trustServerCertificate=true;schema=dbo"
-      MASTER_DATABASE_URL: "sqlserver://127.0.0.1:1433;database=master;user=sa;password=CiSql2026!Strong;encrypt=true;trustServerCertificate=true;schema=dbo"
+      DATABASE_URL: "Server=127.0.0.1,1433;Database=reward_router_ci;User Id=sa;Password=CiSql2026!StrongPassword;Encrypt=true;TrustServerCertificate=true"
+      CI_SQL_MASTER_URL: "Server=127.0.0.1,1433;Database=master;User Id=sa;Password=CiSql2026!StrongPassword;Encrypt=true;TrustServerCertificate=true"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - name: Pin npm version
-        run: npm install --global npm@10.9.2 --no-audit --no-fund
-      - name: Install dependencies from lockfile
-        run: npm ci --ignore-scripts --legacy-peer-deps
-      - name: Generate Prisma client
-        run: npm run prisma:generate
-      - name: Create isolated CI database
+      - run: npm install --global npm@10.9.2 --no-audit --no-fund
+      - run: npm ci --ignore-scripts --legacy-peer-deps
+      - run: npm run db:prepare:ci
+      - run: npm run db:migrate
+      - name: Create the single CI identity and principals
         shell: bash
-        run: |
-          set -euo pipefail
-          printf "IF DB_ID(N'reward_router_ci') IS NULL CREATE DATABASE [reward_router_ci];\n" |
-            npx prisma db execute --url "$MASTER_DATABASE_URL" --stdin
-      - name: Apply Prisma schema to disposable SQL Server
-        run: npm run db:push:ci
-      - name: Create the single CI identity in SQL and derive role principals
-        shell: bash
-        run: |
-          set -euo pipefail
-          npx tsx scripts/create-ci-identity.ts >> "$GITHUB_ENV"
-      - name: Validate Prisma schema
-        run: npm run prisma:validate
+        run: npm run ci:create-identity >> "$GITHUB_ENV"
+      - run: npm run db:check
       - run: npm run check
       - run: npm run typecheck
       - run: npm run test:coverage
