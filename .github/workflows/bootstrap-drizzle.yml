@@ -18,8 +18,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install --global npm@10.9.2 --no-audit --no-fund
-      - run: npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-      - run: rm -rf drizzle && npx drizzle-kit generate
+      - name: Resolve pinned Drizzle dependency graph
+        run: npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Generate Drizzle migration from the typed schema
+        run: rm -rf drizzle && ./node_modules/.bin/drizzle-kit generate
       - name: Commit generated artifacts
         shell: bash
         run: |
