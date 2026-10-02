@@ -2,28 +2,33 @@ import { describe, expect, it } from "vitest";
 import { getRuntimeConfig } from "@/lib/config/runtime";
 
 const sqlUrl =
-  "sqlserver://localhost:1433;database=reward_router_ci;user=sa;password=CiSql2026!Strong;encrypt=true;trustServerCertificate=true;schema=dbo";
+  "Server=127.0.0.1,1433;Database=reward_router_ci;User Id=sa;Password=CiSql2026!Strong;Encrypt=true;TrustServerCertificate=true";
+const productionSqlUrl =
+  "Server=reward-router.database.windows.net,1433;Database=reward-router;User Id=app;Password=secret;Encrypt=true;TrustServerCertificate=false";
 
 describe("runtime configuration", () => {
-  it("requires a SQL Server database URL", () => {
+  it("requires an MSSQL connection string with TLS", () => {
     expect(() => getRuntimeConfig({ NODE_ENV: "test" })).toThrow("MISSING_DATABASE_URL");
     expect(() => getRuntimeConfig({ NODE_ENV: "test", DATABASE_URL: "postgresql://localhost/test" })).toThrow(
-      "DATABASE_URL_MUST_USE_SQLSERVER",
+      "DATABASE_URL_MUST_BE_MSSQL_CONNECTION_STRING",
     );
+    expect(() =>
+      getRuntimeConfig({ NODE_ENV: "test", DATABASE_URL: "Server=localhost;Database=test;Encrypt=false" }),
+    ).toThrow("DATABASE_URL_MUST_ENABLE_TLS");
   });
 
-  it("accepts SQL Server for non-production test execution", () => {
+  it("accepts SQL Server for test execution and validates production TLS", () => {
     expect(getRuntimeConfig({ NODE_ENV: "test", DATABASE_URL: sqlUrl })).toMatchObject({
       databaseUrl: sqlUrl,
       defaultPlatformFeeBps: 0,
       minimumRedemptionPaise: 10_000,
       maximumRedemptionPaise: 1_000_000,
     });
-  });
-
-  it("rejects production SQL connections that bypass certificate validation", () => {
     expect(() => getRuntimeConfig({ NODE_ENV: "production", DATABASE_URL: sqlUrl })).toThrow(
       "PRODUCTION_DATABASE_MUST_VALIDATE_TLS",
+    );
+    expect(getRuntimeConfig({ NODE_ENV: "production", DATABASE_URL: productionSqlUrl }).databaseUrl).toBe(
+      productionSqlUrl,
     );
   });
 

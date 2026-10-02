@@ -21,8 +21,11 @@ function positiveInteger(value: string | undefined, fallback: number, name: stri
 
 function validateDatabaseUrl(value: string | undefined, nodeEnv: string | undefined) {
   if (!value) throw new Error("MISSING_DATABASE_URL");
-  if (!value.startsWith("sqlserver://")) throw new Error("DATABASE_URL_MUST_USE_SQLSERVER");
-  if (nodeEnv === "production" && /trustServerCertificate=true/i.test(value)) {
+  if (!/(^|;)\s*Server=/i.test(value) || !/(^|;)\s*Database=/i.test(value)) {
+    throw new Error("DATABASE_URL_MUST_BE_MSSQL_CONNECTION_STRING");
+  }
+  if (!/(^|;)\s*Encrypt=true(;|$)/i.test(value)) throw new Error("DATABASE_URL_MUST_ENABLE_TLS");
+  if (nodeEnv === "production" && /(^|;)\s*TrustServerCertificate=true(;|$)/i.test(value)) {
     throw new Error("PRODUCTION_DATABASE_MUST_VALIDATE_TLS");
   }
   return value;

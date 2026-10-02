@@ -1,10 +1,10 @@
+import { getSqlPool } from "@/db/client";
 import { getRuntimeConfig } from "@/lib/config/runtime";
-import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   try {
     getRuntimeConfig();
-    await prisma.$queryRaw`SELECT 1 AS ready`;
+    await (await getSqlPool()).request().query("SELECT 1 AS ready");
     return Response.json(
       { ok: true, service: "reward-router", database: "azure-sql" },
       { headers: { "cache-control": "no-store" } },
