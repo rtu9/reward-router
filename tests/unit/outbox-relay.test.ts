@@ -65,50 +65,54 @@ describe("Outbox Relay and Idempotent Consumer", () => {
       const messageKey = `key-${unique}`;
       const now = new Date();
 
-      await db.insert(outboxMessages).values({
-        id: messageId,
-        topic,
-        messageKey,
-        payload: JSON.stringify({ hello: "world", unique }),
-        status: "pending",
-        availableAt: now,
-        attempts: 0,
-        createdAt: now,
-      });
+      try {
+        await db.insert(outboxMessages).values({
+          id: messageId,
+          topic,
+          messageKey,
+          payload: JSON.stringify({ hello: "world", unique }),
+          status: "pending",
+          availableAt: new Date(Date.now() - 5000),
+          attempts: 0,
+          createdAt: now,
+        });
 
-      // Worker 1 leases the message
-      const leased = await leaseOutboxBatch({
-        lockOwner: "worker-1",
-        leaseDurationSeconds: 10,
-        batchSize: 5,
-        topic,
-      });
+        // Worker 1 leases the message
+        const leased = await leaseOutboxBatch({
+          lockOwner: "worker-1",
+          leaseDurationSeconds: 10,
+          batchSize: 5,
+          topic,
+        });
 
-      const myMessage = leased.find((m) => m.id === messageId);
-      expect(myMessage).toBeDefined();
-      if (!myMessage) throw new Error("MESSAGE_NOT_FOUND");
-      expect(myMessage.status).toBe("in_flight");
-      expect(myMessage.lockOwner).toBe("worker-1");
+        const myMessage = leased.find((m) => m.id === messageId);
+        expect(myMessage).toBeDefined();
+        if (!myMessage) throw new Error("MESSAGE_NOT_FOUND");
+        expect(myMessage.status).toBe("in_flight");
+        expect(myMessage.lockOwner).toBe("worker-1");
 
-      // Worker 2 attempts to lease concurrently -> should not get worker-1's message
-      const worker2Leased = await leaseOutboxBatch({
-        lockOwner: "worker-2",
-        leaseDurationSeconds: 10,
-        batchSize: 5,
-        topic,
-      });
-      expect(worker2Leased.some((m) => m.id === messageId)).toBe(false);
+        // Worker 2 attempts to lease concurrently -> should not get worker-1's message
+        const worker2Leased = await leaseOutboxBatch({
+          lockOwner: "worker-2",
+          leaseDurationSeconds: 10,
+          batchSize: 5,
+          topic,
+        });
+        expect(worker2Leased.some((m) => m.id === messageId)).toBe(false);
 
-      // Process message with successful handler
-      const delivered = await processOutboxMessage(myMessage, async (_t, _k, payload) => {
-        expect((payload as { unique: string }).unique).toBe(unique);
-      });
-      expect(delivered).toBe(true);
+        // Process message with successful handler
+        const delivered = await processOutboxMessage(myMessage, async (_t, _k, payload) => {
+          expect((payload as { unique: string }).unique).toBe(unique);
+        });
+        expect(delivered).toBe(true);
 
-      const afterDelivery = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
-      expect(afterDelivery?.status).toBe("delivered");
-      expect(afterDelivery?.deliveredAt).toBeDefined();
-      expect(afterDelivery?.lockOwner).toBeNull();
+        const afterDelivery = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
+        expect(afterDelivery?.status).toBe("delivered");
+        expect(afterDelivery?.deliveredAt).toBeDefined();
+        expect(afterDelivery?.lockOwner).toBeNull();
+      } finally {
+        await db.delete(outboxMessages).where(eq(outboxMessages.id, messageId));
+      }
     });
 
     it("retries failed message with exponential backoff and sets dead_letter on exhaustion", async () => {
@@ -119,59 +123,63 @@ describe("Outbox Relay and Idempotent Consumer", () => {
       const messageKey = `fail-key-${unique}`;
       const now = new Date();
 
-      await db.insert(outboxMessages).values({
-        id: messageId,
-        topic,
-        messageKey,
-        payload: JSON.stringify({ item: "fail" }),
-        status: "pending",
-        availableAt: now,
-        attempts: 0,
-        createdAt: now,
-      });
+      try {
+        await db.insert(outboxMessages).values({
+          id: messageId,
+          topic,
+          messageKey,
+          payload: JSON.stringify({ item: "fail" }),
+          status: "pending",
+          availableAt: new Date(Date.now() - 5000),
+          attempts: 0,
+          createdAt: now,
+        });
 
-      const leased = await leaseOutboxBatch({
-        lockOwner: "worker-retry",
-        leaseDurationSeconds: 10,
-        batchSize: 1,
-        topic,
-      });
+        const leased = await leaseOutboxBatch({
+          lockOwner: "worker-retry",
+          leaseDurationSeconds: 10,
+          batchSize: 1,
+          topic,
+        });
 
-      const myMessage = leased.find((m) => m.id === messageId);
-      expect(myMessage).toBeDefined();
-      if (!myMessage) throw new Error("MESSAGE_NOT_FOUND");
+        const myMessage = leased.find((m) => m.id === messageId);
+        expect(myMessage).toBeDefined();
+        if (!myMessage) throw new Error("MESSAGE_NOT_FOUND");
 
-      // First failure: should set attempts=1 and reset to pending with backoff
-      const failedResult = await processOutboxMessage(
-        myMessage,
-        async () => {
-          throw new Error("TRANSIENT_DOWNSTREAM_ERROR");
-        },
-        { maxAttempts: 2, backoffMultiplierSeconds: 2, now },
-      );
-      expect(failedResult).toBe(false);
+        // First failure: should set attempts=1 and reset to pending with backoff
+        const failedResult = await processOutboxMessage(
+          myMessage,
+          async () => {
+            throw new Error("TRANSIENT_DOWNSTREAM_ERROR");
+          },
+          { maxAttempts: 2, backoffMultiplierSeconds: 2, now },
+        );
+        expect(failedResult).toBe(false);
 
-      let record = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
-      expect(record?.status).toBe("pending");
-      expect(record?.attempts).toBe(1);
-      expect(record?.lastError).toContain("TRANSIENT_DOWNSTREAM_ERROR");
+        let record = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
+        expect(record?.status).toBe("pending");
+        expect(record?.attempts).toBe(1);
+        expect(record?.lastError).toContain("TRANSIENT_DOWNSTREAM_ERROR");
 
-      // Second attempt leases and fails again: maxAttempts reached -> dead_letter
-      record = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
-      if (!record) throw new Error("RECORD_NOT_FOUND");
-      const exhaustedResult = await processOutboxMessage(
-        record,
-        async () => {
-          throw new Error("PERMANENT_ERROR");
-        },
-        { maxAttempts: 2, now },
-      );
-      expect(exhaustedResult).toBe(false);
+        // Second attempt leases and fails again: maxAttempts reached -> dead_letter
+        record = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
+        if (!record) throw new Error("RECORD_NOT_FOUND");
+        const exhaustedResult = await processOutboxMessage(
+          record,
+          async () => {
+            throw new Error("PERMANENT_ERROR");
+          },
+          { maxAttempts: 2, now },
+        );
+        expect(exhaustedResult).toBe(false);
 
-      record = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
-      expect(record?.status).toBe("dead_letter");
-      expect(record?.attempts).toBe(2);
-      expect(record?.lastError).toContain("PERMANENT_ERROR");
+        record = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
+        expect(record?.status).toBe("dead_letter");
+        expect(record?.attempts).toBe(2);
+        expect(record?.lastError).toContain("PERMANENT_ERROR");
+      } finally {
+        await db.delete(outboxMessages).where(eq(outboxMessages.id, messageId));
+      }
     });
 
     it("polls and relays a batch end to end", async () => {
@@ -182,28 +190,32 @@ describe("Outbox Relay and Idempotent Consumer", () => {
       const messageKey = `batch-key-${unique}`;
       const now = new Date();
 
-      await db.insert(outboxMessages).values({
-        id: messageId,
-        topic,
-        messageKey,
-        payload: JSON.stringify({ batch: true }),
-        status: "pending",
-        availableAt: now,
-        attempts: 0,
-        createdAt: now,
-      });
+      try {
+        await db.insert(outboxMessages).values({
+          id: messageId,
+          topic,
+          messageKey,
+          payload: JSON.stringify({ batch: true }),
+          status: "pending",
+          availableAt: new Date(Date.now() - 5000),
+          attempts: 0,
+          createdAt: now,
+        });
 
-      const relayResult = await pollAndRelayBatch({
-        lockOwner: "batch-worker",
-        batchSize: 10,
-        topic,
-        handler: async (t, k) => {
-          expect(t).toBe(topic);
-          expect(k).toBe(messageKey);
-        },
-      });
+        const relayResult = await pollAndRelayBatch({
+          lockOwner: "batch-worker",
+          batchSize: 10,
+          topic,
+          handler: async (t, k) => {
+            expect(t).toBe(topic);
+            expect(k).toBe(messageKey);
+          },
+        });
 
-      expect(relayResult.delivered).toBe(1);
+        expect(relayResult.delivered).toBe(1);
+      } finally {
+        await db.delete(outboxMessages).where(eq(outboxMessages.id, messageId));
+      }
     });
   });
 });
