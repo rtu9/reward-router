@@ -64,3 +64,38 @@ test("admin store API enforces roles without creating merchant fixtures", async 
   expect(adminResponse.status()).toBe(200);
   await expect(adminResponse.json()).resolves.toEqual({ stores: [] });
 });
+
+test("admin inventory and reconciliation APIs enforce admin authorization", async ({ request }) => {
+  const userInventory = await request.get("/api/admin/inventory", {
+    headers: { "x-ci-client-principal": required(userPrincipal, "CI_USER_PRINCIPAL") },
+  });
+  expect(userInventory.status()).toBe(403);
+
+  const adminInventory = await request.get("/api/admin/inventory", {
+    headers: { "x-ci-client-principal": required(adminPrincipal, "CI_ADMIN_PRINCIPAL") },
+  });
+  expect(adminInventory.status()).toBe(200);
+  await expect(adminInventory.json()).resolves.toEqual({ inventory: [] });
+
+  const userReconciliation = await request.get("/api/admin/reconciliation", {
+    headers: { "x-ci-client-principal": required(userPrincipal, "CI_USER_PRINCIPAL") },
+  });
+  expect(userReconciliation.status()).toBe(403);
+
+  const adminReconciliation = await request.get("/api/admin/reconciliation", {
+    headers: { "x-ci-client-principal": required(adminPrincipal, "CI_ADMIN_PRINCIPAL") },
+  });
+  expect(adminReconciliation.status()).toBe(200);
+  await expect(adminReconciliation.json()).resolves.toEqual({ cases: [] });
+});
+
+test("redeem API requires authenticated role and returns zero dummy data", async ({ request }) => {
+  const anonResponse = await request.get("/api/redeem");
+  expect(anonResponse.status()).toBe(401);
+
+  const userResponse = await request.get("/api/redeem", {
+    headers: { "x-ci-client-principal": required(userPrincipal, "CI_USER_PRINCIPAL") },
+  });
+  expect(userResponse.status()).toBe(200);
+  await expect(userResponse.json()).resolves.toEqual({ available: [], redemptions: [] });
+});

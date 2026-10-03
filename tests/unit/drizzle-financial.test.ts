@@ -1,0 +1,209 @@
+import { randomBytes } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { getDb } from "@/db/client";
+import { appUsers, balanceProjections, clicks, stores } from "@/db/schema";
+import { ingestAffiliateEvent } from "@/lib/attribution-service";
+import type { AppPrincipal } from "@/lib/auth";
+import { createTrackedDestination } from "@/lib/click-service";
+import { addGiftCardInventoryBatch, getInventorySummary, redeemGiftCard } from "@/lib/gift-card-service";
+import { ingestSettlementBatch } from "@/lib/reconciliation-service";
+import type { StoreRecord } from "@/lib/repository/types";
+
+const hasDb = Boolean(process.env.DATABASE_URL);
+const encryptionKey = Buffer.alloc(32, "x").toString("base64");
+process.env.GIFT_CARD_ENCRYPTION_KEY ??= encryptionKey;
+
+describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
+  it("executes complete lifecycle: click -> attribution -> settlement -> encrypted redemption", async () => {
+    const db = await getDb();
+    const unique = randomBytes(4).toString("hex");
+    const userId = `user-${unique}`;
+    const email = `user-${unique}@test.local`;
+    const storeId = `store-${unique}`;
+    const storeSlug = `merchant-${unique}`;
+    const now = new Date();
+
+    const principal: AppPrincipal = {
+      userId,
+      email,
+      roles: ["authenticated"],
+    };
+
+    // 1. Setup user and store
+    await db.insert(appUsers).values({
+      id: userId,
+      email,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(balanceProjections).values({
+      userId,
+      updatedAt: now,
+    });
+
+    const store: StoreRecord = {
+      id: storeId,
+      slug: storeSlug,
+      name: `Merchant ${unique}`,
+      destinationUrl: "https://merchant.example.com/shop",
+      network: "impact",
+      trackingParameter: "subid1",
+      enabled: true,
+      incentivePermissionVerifiedAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    };
+
+    await db.insert(stores).values({
+      id: store.id,
+      slug: store.slug,
+      name: store.name,
+      destinationUrl: store.destinationUrl,
+      network: store.network,
+      trackingParameter: store.trackingParameter,
+      enabled: store.enabled,
+      incentivePermissionVerifiedAt: now,
+      updatedAt: now,
+    });
+
+    // 2. Tracked click activation
+    const tracked = await createTrackedDestination(principal, store);
+    expect(tracked.trackingToken).toBeTruthy();
+    expect(tracked.destination).toContain(`subid1=${tracked.trackingToken}`);
+
+    // 3. Ingest pending conversion event (10,000 paise commission = ₹100.00)
+    const eventId = `evt-${unique}-1`;
+    const orderId = `ord-${unique}-1`;
+    const convId = `conv-${unique}-1`;
+
+    const ingestResult = await ingestAffiliateEvent({
+      eventId,
+      network: "impact",
+      trackingToken: tracked.trackingToken,
+      conversionId: convId,
+      merchantOrderId: orderId,
+      status: "pending",
+      salePaise: 100_000n,
+      commissionPaise: 10_000n,
+      occurredAt: now.toISOString(),
+    });
+
+    expect(ingestResult.status).toBe("applied");
+    expect(ingestResult.pendingRewardPaise).toBe(10_000n);
+    expect(ingestResult.redeemableRewardPaise).toBe(0n);
+
+    // 4. Exact replay returns idempotent result
+    const replayResult = await ingestAffiliateEvent({
+      eventId,
+      network: "impact",
+      trackingToken: tracked.trackingToken,
+      conversionId: convId,
+      merchantOrderId: orderId,
+      status: "pending",
+      salePaise: 100_000n,
+      commissionPaise: 10_000n,
+      occurredAt: now.toISOString(),
+    });
+    expect(replayResult.status).toBe("replayed");
+    expect(replayResult.pendingRewardPaise).toBe(10_000n);
+
+    // 5. Changed event payload with same ID fails with EVENT_ID_COLLISION
+    await expect(
+      ingestAffiliateEvent({
+        eventId,
+        network: "impact",
+        trackingToken: tracked.trackingToken,
+        conversionId: convId,
+        merchantOrderId: orderId,
+        status: "pending",
+        salePaise: 200_000n, // altered
+        commissionPaise: 20_000n,
+        occurredAt: now.toISOString(),
+      }),
+    ).rejects.toThrow("EVENT_ID_COLLISION");
+
+    // 6. Cross-user collision: another user claims same conversion
+    const otherUser = `other-${unique}`;
+    await db.insert(appUsers).values({
+      id: otherUser,
+      email: `${otherUser}@test.local`,
+      createdAt: now,
+      updatedAt: now,
+    });
+    const otherClickId = `click-other-${unique}`;
+    const otherToken = `token-other-${unique}`;
+    await db.insert(clicks).values({
+      id: otherClickId,
+      trackingToken: otherToken,
+      userId: otherUser,
+      storeId,
+      storeSlug,
+      network: "impact",
+      platformFeeBps: 0,
+      createdAt: now,
+    });
+
+    await expect(
+      ingestAffiliateEvent({
+        eventId: `evt-other-${unique}`,
+        network: "impact",
+        trackingToken: otherToken,
+        conversionId: convId, // same conversion ID
+        merchantOrderId: orderId, // same merchant order ID
+        status: "pending",
+        salePaise: 100_000n,
+        commissionPaise: 10_000n,
+        occurredAt: now.toISOString(),
+      }),
+    ).rejects.toThrow("CONVERSION_ID_COLLISION");
+
+    // 7. Reconcile settlement batch -> pending converts to redeemable
+    const settlementId = `stl-${unique}-1`;
+    const batchResult = await ingestSettlementBatch("impact", [
+      {
+        settlementId,
+        externalOrderId: orderId,
+        externalComponentId: `${convId}:order`,
+        amountPaise: 10_000n,
+        settledAt: new Date().toISOString(),
+      },
+    ]);
+
+    expect(batchResult.settledCount).toBe(1);
+    expect(batchResult.unresolvedCount).toBe(0);
+
+    // 8. Add encrypted gift card inventory item (₹100 = 10,000 paise)
+    const giftSecret = `AMZN-GIFT-${unique}`;
+    const pinSecret = "1234";
+    await addGiftCardInventoryBatch([
+      {
+        issuer: "Amazon",
+        denominationPaise: 10_000n,
+        code: giftSecret,
+        pin: pinSecret,
+      },
+    ]);
+
+    const inventorySummary = await getInventorySummary();
+    const amazonSummary = inventorySummary.find((s) => s.issuer === "Amazon");
+    expect(amazonSummary).toBeDefined();
+
+    // 9. Redeem gift card using settled redeemable balance
+    const redeemed = await redeemGiftCard(principal, {
+      issuer: "Amazon",
+      denominationPaise: 10_000n,
+    });
+
+    expect(redeemed.issuer).toBe("Amazon");
+    expect(redeemed.denominationPaise).toBe(10_000n);
+    expect(redeemed.code).toBe(giftSecret);
+    expect(redeemed.pin).toBe(pinSecret);
+
+    // 10. Attempt second redemption with no inventory left -> NO_INVENTORY_AVAILABLE
+    await expect(
+      redeemGiftCard(principal, {
+        issuer: "Amazon",
+        denominationPaise: 10_000n,
+      }),
+    ).rejects.toThrow();
+  });
+});

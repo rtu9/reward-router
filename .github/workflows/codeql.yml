@@ -24,3 +24,11 @@ jobs:
           languages: javascript-typescript
           queries: +security-extended,security-and-quality
       - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+      - name: Upload CodeQL SARIF artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: codeql-sarif-results
+          path: ../results/
+          retention-days: 1

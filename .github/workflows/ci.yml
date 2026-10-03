@@ -25,6 +25,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       DATABASE_URL: "Server=127.0.0.1,1433;Database=reward_router_ci;User Id=sa;Password=CiSql2026!StrongPassword;Encrypt=true;TrustServerCertificate=true"
       CI_SQL_MASTER_URL: "Server=127.0.0.1,1433;Database=master;User Id=sa;Password=CiSql2026!StrongPassword;Encrypt=true;TrustServerCertificate=true"
+      GIFT_CARD_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

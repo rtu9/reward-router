@@ -5,11 +5,11 @@
       "allowedRoles": ["authenticated"]
     },
     {
-      "route": "/redeem/*",
+      "route": "/redeem*",
       "allowedRoles": ["authenticated"]
     },
     {
-      "route": "/orders/*",
+      "route": "/orders*",
       "allowedRoles": ["authenticated"]
     },
     {
@@ -17,7 +17,15 @@
       "allowedRoles": ["admin"]
     },
     {
+      "route": "/api/admin*",
+      "allowedRoles": ["admin"]
+    },
+    {
       "route": "/api/me",
+      "allowedRoles": ["authenticated"]
+    },
+    {
+      "route": "/api/redeem*",
       "allowedRoles": ["authenticated"]
     }
   ],
