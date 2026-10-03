@@ -5,15 +5,15 @@ This file records gates, not aspirations. Check an item only after the reference
 ## Repository and CI
 - [x] Private GitHub repository exists.
 - [x] CI failure artifacts use one-day retention.
-- [ ] Drizzle dependency lockfile and generated migration are committed.
-- [ ] Drizzle migration consistency check passes in GitHub Actions.
-- [ ] Drizzle migration applies cleanly to SQL Server 2022 in GitHub Actions.
-- [ ] Biome passes on the Drizzle migration.
-- [ ] Strict TypeScript passes on the Drizzle migration.
-- [ ] Unit tests and coverage pass on the Drizzle migration.
-- [ ] Production dependency audit passes policy on the Drizzle dependency graph.
-- [ ] Next.js production build passes on the Drizzle migration.
-- [ ] Playwright desktop/mobile passes twice using the SQL-derived CI identity.
+- [x] Drizzle dependency lockfile and generated migration are committed.
+- [x] Drizzle migration consistency check passes in GitHub Actions.
+- [x] Drizzle migration applies cleanly to SQL Server 2022 in GitHub Actions.
+- [x] Biome passes on the Drizzle migration.
+- [x] Strict TypeScript passes on the Drizzle migration.
+- [x] Unit tests and coverage pass on the Drizzle migration.
+- [x] Production dependency audit passes policy on the Drizzle dependency graph.
+- [x] Next.js production build passes on the Drizzle migration.
+- [x] Playwright desktop/mobile passes twice using the SQL-derived CI identity.
 - [ ] CodeQL passes on the Drizzle migration.
 
 ## Financial correctness
