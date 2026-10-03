@@ -78,23 +78,21 @@ export async function appendLedgerMutation(input: LedgerMutation) {
         .update(balanceProjections)
         .set({ ...next, version: current.version + 1, updatedAt: now })
         .where(eq(balanceProjections.userId, input.userId));
-      await tx
-        .insert(outboxMessages)
-        .values({
-          id: randomUUID(),
-          topic: "reward.ledger.applied",
-          messageKey: input.idempotencyKey,
-          payload: JSON.stringify({
-            userId: input.userId,
-            kind: input.kind,
-            referenceType: input.referenceType,
-            referenceId: input.referenceId,
-          }),
-          status: "pending",
-          availableAt: now,
-          attempts: 0,
-          createdAt: now,
-        });
+      await tx.insert(outboxMessages).values({
+        id: randomUUID(),
+        topic: "reward.ledger.applied",
+        messageKey: input.idempotencyKey,
+        payload: JSON.stringify({
+          userId: input.userId,
+          kind: input.kind,
+          referenceType: input.referenceType,
+          referenceId: input.referenceId,
+        }),
+        status: "pending",
+        availableAt: now,
+        attempts: 0,
+        createdAt: now,
+      });
       const balance = (
         await tx.select().from(balanceProjections).where(eq(balanceProjections.userId, input.userId))
       )[0];
