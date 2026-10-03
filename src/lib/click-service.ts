@@ -27,36 +27,32 @@ export async function createTrackedDestination(principal: AppPrincipal, store: S
       await tx.select().from(balanceProjections).where(eq(balanceProjections.userId, principal.userId))
     )[0];
     if (!balance) await tx.insert(balanceProjections).values({ userId: principal.userId, updatedAt: now });
-    await tx
-      .insert(clicks)
-      .values({
-        id: clickId,
-        trackingToken,
+    await tx.insert(clicks).values({
+      id: clickId,
+      trackingToken,
+      userId: principal.userId,
+      storeId: store.id,
+      storeSlug: store.slug,
+      network: store.network,
+      platformFeeBps: config.defaultPlatformFeeBps,
+      createdAt: now,
+    });
+    await tx.insert(outboxMessages).values({
+      id: randomUUID(),
+      topic: "affiliate.click.created",
+      messageKey: clickId,
+      payload: JSON.stringify({
+        clickId,
         userId: principal.userId,
         storeId: store.id,
-        storeSlug: store.slug,
         network: store.network,
-        platformFeeBps: config.defaultPlatformFeeBps,
-        createdAt: now,
-      });
-    await tx
-      .insert(outboxMessages)
-      .values({
-        id: randomUUID(),
-        topic: "affiliate.click.created",
-        messageKey: clickId,
-        payload: JSON.stringify({
-          clickId,
-          userId: principal.userId,
-          storeId: store.id,
-          network: store.network,
-          createdAt: now.toISOString(),
-        }),
-        status: "pending",
-        availableAt: now,
-        attempts: 0,
-        createdAt: now,
-      });
+        createdAt: now.toISOString(),
+      }),
+      status: "pending",
+      availableAt: now,
+      attempts: 0,
+      createdAt: now,
+    });
   });
   const destination = new URL(store.destinationUrl);
   destination.searchParams.set(store.trackingParameter, trackingToken);
