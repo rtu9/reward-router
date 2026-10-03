@@ -1,0 +1,25 @@
+name: Format diagnostic
+on:
+  push:
+    branches:
+      - production-hardening-auth-rbac
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --global npm@10.9.2 --no-audit --no-fund
+      - run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Show formatter delta
+        shell: bash
+        run: |
+          npm run format
+          git diff -- src/lib/click-service.ts src/lib/reward-ledger.ts
+          git diff --exit-code -- src/lib/click-service.ts src/lib/reward-ledger.ts
