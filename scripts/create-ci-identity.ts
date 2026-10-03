@@ -7,7 +7,8 @@ const url = process.env.DATABASE_URL ?? "";
 if (!/Server=(127\.0\.0\.1|localhost)(,1433)?;/i.test(url))
   throw new Error("CI_IDENTITY_DATABASE_MUST_BE_LOCAL_SQL_SERVER");
 const db = await getDb();
-const [{ value: before }] = await db.select({ value: count() }).from(appUsers);
+const before = (await db.select({ value: count() }).from(appUsers))[0]?.value;
+if (before === undefined) throw new Error("CI_IDENTITY_COUNT_FAILED");
 if (before !== 0) throw new Error("CI_DATABASE_MUST_START_EMPTY");
 const userId = "ci-user-0001",
   email = "ci-user@reward-router.invalid",
@@ -23,7 +24,8 @@ await db.transaction(async (tx) => {
 const roles = (await db.select({ role: appUserRoles.role }).from(appUserRoles).where(eq(appUserRoles.userId, userId)))
   .map((x) => x.role)
   .sort();
-const [{ value: after }] = await db.select({ value: count() }).from(appUsers);
+const after = (await db.select({ value: count() }).from(appUsers))[0]?.value;
+if (after === undefined) throw new Error("CI_IDENTITY_COUNT_FAILED");
 if (after !== 1 || roles.join(",") !== "admin,authenticated") throw new Error("CI_IDENTITY_ROLES_INVALID");
 const encode = (selectedRoles: string[]) =>
   Buffer.from(JSON.stringify({ userId, userDetails: email, userRoles: selectedRoles }), "utf8").toString("base64");
