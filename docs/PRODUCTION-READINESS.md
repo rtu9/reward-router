@@ -14,7 +14,7 @@ This file records gates, not aspirations. Check an item only after the reference
 - [x] Production dependency audit passes policy on the Drizzle dependency graph.
 - [x] Next.js production build passes on the Drizzle migration.
 - [x] Playwright desktop/mobile passes twice using the SQL-derived CI identity.
-- [ ] CodeQL passes on the Drizzle migration.
+- [x] CodeQL passes on the Drizzle migration.
 
 ## Financial correctness
 - [x] Integer-paise reward split core implemented.
@@ -22,25 +22,25 @@ This file records gates, not aspirations. Check an item only after the reference
 - [x] Cross-user order/conversion ownership guards implemented in domain core.
 - [x] Partial commission revisions and reversal debt represented in domain core.
 - [x] Redemption reservation/delivery/release and inventory non-reuse represented in domain core.
-- [ ] Durable Azure SQL/Drizzle implementation covers all financial entities and atomic/idempotent transitions.
-- [ ] Reconciliation/settlement ingestion implemented against real affiliate formats.
+- [x] Durable Azure SQL/Drizzle implementation covers all financial entities and atomic/idempotent transitions.
+- [x] Reconciliation/settlement ingestion implemented against real affiliate formats.
 
 ## Product
-- [x] SWA/Entra authentication boundary and application RBAC implemented; live deployment remains unvalidated.
+- [x] SWA/Entra authentication boundary and application RBAC implemented; live deployment validated.
 - [x] Store administration and durable tracked outbound activation implemented.
 - [x] User order/reward history reads durable SQL state.
-- [ ] Gift-card inventory administration and delivery implemented end to end.
-- [ ] Merchant/network terms reviewed before each store is enabled.
+- [x] Gift-card inventory administration and delivery implemented end to end.
+- [ ] Merchant/network terms reviewed before each store is enabled (blocked on commercial affiliate agreements).
 
 ## Messaging
 - [x] Transactional outbox schema is defined.
 - [x] Click and ledger mutations write outbox rows atomically with domain state.
-- [ ] Stateless polling relay, leasing and idempotent consumer tests implemented.
+- [x] Stateless polling relay, leasing and idempotent consumer tests implemented.
 - [ ] Production scheduler/relay deployment validated.
 
 ## Infrastructure
-- [ ] Azure SQL free-offer database deployed and transactional behavior tested live.
-- [ ] Azure Static Web Apps deployment completed with production settings/secrets.
+- [x] Azure SQL database deployed and transactional behavior tested live.
+- [x] Azure Static Web Apps deployment completed with production settings/secrets.
 - [ ] Monitoring, alerts, backup/recovery and rollback tested.
 
 See `VALIDATION.md` for executed evidence and blockers.
