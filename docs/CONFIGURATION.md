@@ -12,6 +12,8 @@ All numeric operational settings are mandatory operator configuration; there are
 
 Affiliate secrets are network-specific and loaded dynamically as `AFFILIATE_WEBHOOK_SECRET_<NETWORK>`. The canonical HMAC contract is documented in `AFFILIATE-INTEGRATION.md`; no provider-specific credential or endpoint is embedded in source.
 
+The outbox relay is fail-closed until an operator configures `OUTBOX_DISPATCH_URL`, `OUTBOX_DISPATCH_SECRET`, and `OUTBOX_DISPATCH_TIMEOUT_MS`. The relay sends each event as a signed JSON `POST` and marks it delivered only after a successful 2xx response. Terraform and the scheduler workflow accept these values without providing defaults; an unset dispatcher causes an explicit relay configuration error.
+
 Drizzle schema configuration lives in `drizzle.config.ts`; generated migration state lives in `drizzle/`. Production schema changes are migration-only.
 
 Never expose secrets through `NEXT_PUBLIC_*`. Configure the BetterAuth secret, Microsoft OAuth credentials, reward issuer, webhook secrets, encryption key, and pool settings through Terraform-managed Static Web Apps application settings; keep `APP_URL` in the deployment environment configuration rather than embedding a host in source or workflow code. See `infra/terraform/README.md`.

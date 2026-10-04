@@ -37,5 +37,8 @@ jobs:
           OUTBOX_LEASE_DURATION_SECONDS: ${{ vars.OUTBOX_LEASE_DURATION_SECONDS }}
           OUTBOX_MAX_ATTEMPTS: ${{ vars.OUTBOX_MAX_ATTEMPTS }}
           OUTBOX_BACKOFF_MULTIPLIER_SECONDS: ${{ vars.OUTBOX_BACKOFF_MULTIPLIER_SECONDS }}
+          OUTBOX_DISPATCH_URL: ${{ vars.OUTBOX_DISPATCH_URL }}
+          OUTBOX_DISPATCH_SECRET: ${{ secrets.OUTBOX_DISPATCH_SECRET }}
+          OUTBOX_DISPATCH_TIMEOUT_MS: ${{ vars.OUTBOX_DISPATCH_TIMEOUT_MS }}
           RELAY_LOCK_OWNER: scheduler-worker-${{ github.run_id }}
         run: npx tsx scripts/run-outbox-relay.ts

@@ -29,6 +29,8 @@ export interface RewardRuntimeConfig {
   affiliateWebhookMaxAgeSeconds: number;
 }
 
+export const INITIAL_REWARD_ISSUER = "Amazon";
+
 function nonNegativeBps(value: string | undefined, name: string) {
   const resolved = Number(requiredValue(value, name));
   if (!Number.isSafeInteger(resolved) || resolved < 0 || resolved > 10_000) throw new Error(`INVALID_${name}`);
@@ -118,6 +120,9 @@ export function getBetterAuthRuntimeConfig(env: NodeJS.ProcessEnv = process.env)
 export function getRewardRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RewardRuntimeConfig {
   const rewardIssuer = requiredValue(env.REWARD_ISSUER, "REWARD_ISSUER").trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9 ._-]{1,79}$/.test(rewardIssuer)) throw new Error("INVALID_REWARD_ISSUER");
+  if (rewardIssuer.toLowerCase() !== INITIAL_REWARD_ISSUER.toLowerCase()) {
+    throw new Error("UNSUPPORTED_INITIAL_REWARD_ISSUER");
+  }
   const maxAgeValue = requiredValue(env.AFFILIATE_WEBHOOK_MAX_AGE_SECONDS, "AFFILIATE_WEBHOOK_MAX_AGE_SECONDS");
   return {
     rewardIssuer,

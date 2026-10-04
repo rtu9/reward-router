@@ -161,6 +161,7 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 - `scripts/run-outbox-relay.ts` — standalone runner via `tsx`.
 - `.github/workflows/outbox-relay.yml` — 15-minute GitHub Actions cron.
 - `POST /api/admin/relay` — on-demand trigger for admin users.
+- The relay requires `OUTBOX_DISPATCH_URL`, `OUTBOX_DISPATCH_SECRET`, and `OUTBOX_DISPATCH_TIMEOUT_MS`; it sends signed JSON to that operator-owned endpoint and never treats a log line as delivery.
 
 ---
 
@@ -189,6 +190,9 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 | `OUTBOX_LEASE_DURATION_SECONDS` | Yes | Outbox lease duration. |
 | `OUTBOX_MAX_ATTEMPTS` | Yes | Maximum outbox attempts before dead-lettering. |
 | `OUTBOX_BACKOFF_MULTIPLIER_SECONDS` | Yes | Retry backoff multiplier for outbox delivery. |
+| `OUTBOX_DISPATCH_URL` | Required to run a relay | Operator-owned HTTPS outbox consumer endpoint. |
+| `OUTBOX_DISPATCH_SECRET` | Required to run a relay | HMAC secret for the outbox consumer. |
+| `OUTBOX_DISPATCH_TIMEOUT_MS` | Required to run a relay | Request timeout for the outbox consumer. |
 | `APP_URL` | Yes | Canonical HTTPS base URL for BetterAuth callbacks and absolute link generation. |
 | `BETTER_AUTH_SECRET` | Yes | Secret used to sign BetterAuth sessions. Store only in the deployment secret store. |
 | `MICROSOFT_CLIENT_ID` | Yes | Microsoft Entra application client ID. |

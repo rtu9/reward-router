@@ -61,6 +61,9 @@ jobs:
       TF_VAR_outbox_lease_duration_seconds: ${{ vars.OUTBOX_LEASE_DURATION_SECONDS }}
       TF_VAR_outbox_max_attempts: ${{ vars.OUTBOX_MAX_ATTEMPTS }}
       TF_VAR_outbox_backoff_multiplier_seconds: ${{ vars.OUTBOX_BACKOFF_MULTIPLIER_SECONDS }}
+      TF_VAR_outbox_dispatch_url: ${{ vars.OUTBOX_DISPATCH_URL }}
+      TF_VAR_outbox_dispatch_secret: ${{ secrets.OUTBOX_DISPATCH_SECRET }}
+      TF_VAR_outbox_dispatch_timeout_ms: ${{ vars.OUTBOX_DISPATCH_TIMEOUT_MS }}
       TF_VAR_gift_card_encryption_key: ${{ secrets.GIFT_CARD_ENCRYPTION_KEY }}
       TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
       TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}

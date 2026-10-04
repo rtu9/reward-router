@@ -4,6 +4,7 @@ import { outboxMessages } from "@/db/schema";
 import { requirePrincipal } from "@/lib/auth";
 import { getRuntimeConfig } from "@/lib/config/runtime";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
+import { createOutboxDispatchHandler } from "@/lib/outbox-dispatch";
 import { pollAndRelayBatch } from "@/lib/outbox-relay";
 
 export async function GET() {
@@ -55,10 +56,7 @@ export async function POST() {
       leaseDurationSeconds: runtime.outboxLeaseDurationSeconds,
       maxAttempts: runtime.outboxMaxAttempts,
       backoffMultiplierSeconds: runtime.outboxBackoffMultiplierSeconds,
-      handler: async (topic, messageKey, _payload) => {
-        // In serverless environment, log dispatched event. External webhooks/consumers can be plugged in here.
-        console.log(`[outbox-relay] Dispatched event topic=${topic} key=${messageKey}`);
-      },
+      handler: createOutboxDispatchHandler(),
     });
 
     return Response.json(

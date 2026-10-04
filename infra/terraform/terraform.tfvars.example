@@ -39,6 +39,9 @@ outbox_batch_size = 50
 outbox_lease_duration_seconds = 30
 outbox_max_attempts = 5
 outbox_backoff_multiplier_seconds = 5
+outbox_dispatch_url = null
+outbox_dispatch_secret = null
+outbox_dispatch_timeout_ms = null
 gift_card_encryption_key = "REPLACE_WITH_BASE64_32_BYTE_SECRET"
 
 tags = {

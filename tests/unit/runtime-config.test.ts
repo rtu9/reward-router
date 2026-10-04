@@ -103,5 +103,12 @@ describe("runtime configuration", () => {
         AFFILIATE_WEBHOOK_MAX_AGE_SECONDS: "300",
       }),
     ).toEqual({ rewardIssuer: "Amazon", affiliateWebhookMaxAgeSeconds: 300 });
+    expect(() =>
+      getRewardRuntimeConfig({
+        NODE_ENV: "test",
+        REWARD_ISSUER: "Flipkart",
+        AFFILIATE_WEBHOOK_MAX_AGE_SECONDS: "300",
+      }),
+    ).toThrow("UNSUPPORTED_INITIAL_REWARD_ISSUER");
   });
 });

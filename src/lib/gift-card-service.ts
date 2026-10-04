@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { balanceProjections, giftCardInventory, outboxMessages, redemptionItems, redemptions } from "@/db/schema";
 import type { AppPrincipal } from "@/lib/auth";
-import { getRuntimeConfig } from "@/lib/config/runtime";
+import { getRewardRuntimeConfig, getRuntimeConfig } from "@/lib/config/runtime";
 import { decryptGiftCardSecret, type EncryptedGiftCardSecret, encryptGiftCardSecret } from "@/lib/gift-card-crypto";
 import { appendLedgerMutation } from "@/lib/reward-ledger";
 
@@ -35,49 +35,63 @@ function getEncryptionKey(): string {
   return key;
 }
 
+function assertConfiguredIssuer(issuer: string) {
+  const configuredIssuer = getRewardRuntimeConfig().rewardIssuer;
+  if (issuer.trim().toLowerCase() !== configuredIssuer.toLowerCase()) {
+    throw new Error("UNSUPPORTED_REWARD_ISSUER");
+  }
+  return configuredIssuer;
+}
+
 export async function addGiftCardInventoryBatch(items: AddGiftCardItemInput[]): Promise<{ addedCount: number }> {
+  if (items.length === 0) throw new Error("EMPTY_GIFT_CARD_BATCH");
   const key = getEncryptionKey();
   const db = await getDb();
-  let addedCount = 0;
+  return db.transaction(async (tx) => {
+    let addedCount = 0;
 
-  for (const item of items) {
-    if (!item.issuer || item.issuer.trim().length === 0) throw new Error("INVALID_ISSUER");
-    if (!item.code || item.code.trim().length === 0) throw new Error("EMPTY_GIFT_CARD_SECRET");
-    const denominationPaise = BigInt(item.denominationPaise);
-    if (denominationPaise <= 0n) throw new Error("INVALID_DENOMINATION");
+    for (const item of items) {
+      if (!item.issuer || item.issuer.trim().length === 0) throw new Error("INVALID_ISSUER");
+      const issuer = assertConfiguredIssuer(item.issuer);
+      if (!item.code || item.code.trim().length === 0) throw new Error("EMPTY_GIFT_CARD_SECRET");
+      const denominationPaise = BigInt(item.denominationPaise);
+      if (denominationPaise <= 0n) throw new Error("INVALID_DENOMINATION");
 
-    const codeFingerprint = createHash("sha256").update(`${item.issuer}:${item.code.trim()}`).digest("hex");
+      const codeFingerprint = createHash("sha256").update(`${issuer}:${item.code.trim()}`).digest("hex");
 
-    const encryptedCode = encryptGiftCardSecret(item.code.trim(), key);
-    const codeCiphertext = Buffer.from(JSON.stringify(encryptedCode), "utf8");
+      const encryptedCode = encryptGiftCardSecret(item.code.trim(), key);
+      const codeCiphertext = Buffer.from(JSON.stringify(encryptedCode), "utf8");
 
-    let pinCiphertext: Buffer | null = null;
-    if (item.pin && item.pin.trim().length > 0) {
-      const encryptedPin = encryptGiftCardSecret(item.pin.trim(), key);
-      pinCiphertext = Buffer.from(JSON.stringify(encryptedPin), "utf8");
+      let pinCiphertext: Buffer | null = null;
+      if (item.pin && item.pin.trim().length > 0) {
+        const encryptedPin = encryptGiftCardSecret(item.pin.trim(), key);
+        pinCiphertext = Buffer.from(JSON.stringify(encryptedPin), "utf8");
+      }
+
+      const expiresAt = item.expiresAt ? new Date(item.expiresAt) : null;
+      if (expiresAt && !Number.isFinite(expiresAt.getTime())) throw new Error("INVALID_EXPIRY");
+
+      await tx.insert(giftCardInventory).values({
+        id: randomUUID(),
+        issuer,
+        denominationPaise,
+        codeCiphertext,
+        pinCiphertext,
+        codeFingerprint,
+        expiresAt,
+        status: "available",
+        createdAt: new Date(),
+      });
+
+      addedCount += 1;
     }
 
-    const expiresAt = item.expiresAt ? new Date(item.expiresAt) : null;
-
-    await db.insert(giftCardInventory).values({
-      id: randomUUID(),
-      issuer: item.issuer.trim(),
-      denominationPaise,
-      codeCiphertext,
-      pinCiphertext,
-      codeFingerprint,
-      expiresAt,
-      status: "available",
-      createdAt: new Date(),
-    });
-
-    addedCount += 1;
-  }
-
-  return { addedCount };
+    return { addedCount };
+  });
 }
 
 export async function getInventorySummary() {
+  const { rewardIssuer } = getRewardRuntimeConfig();
   const db = await getDb();
   return db
     .select({
@@ -87,6 +101,7 @@ export async function getInventorySummary() {
       count: count(),
     })
     .from(giftCardInventory)
+    .where(eq(giftCardInventory.issuer, rewardIssuer))
     .groupBy(giftCardInventory.issuer, giftCardInventory.denominationPaise, giftCardInventory.status)
     .orderBy(asc(giftCardInventory.issuer), asc(giftCardInventory.denominationPaise));
 }
@@ -108,6 +123,7 @@ export async function listUserRedemptions(principal: AppPrincipal) {
 
 export async function redeemGiftCard(principal: AppPrincipal, input: RedeemGiftCardInput): Promise<DeliveredGiftCard> {
   const config = getRuntimeConfig();
+  const issuer = assertConfiguredIssuer(input.issuer);
   const denominationPaise = BigInt(input.denominationPaise);
   if (
     denominationPaise < BigInt(config.minimumRedemptionPaise) ||
@@ -144,7 +160,7 @@ export async function redeemGiftCard(principal: AppPrincipal, input: RedeemGiftC
       .from(giftCardInventory)
       .where(
         and(
-          eq(giftCardInventory.issuer, input.issuer),
+          eq(giftCardInventory.issuer, issuer),
           eq(giftCardInventory.denominationPaise, denominationPaise),
           eq(giftCardInventory.status, "available"),
           or(isNull(giftCardInventory.expiresAt), gt(giftCardInventory.expiresAt, now)),

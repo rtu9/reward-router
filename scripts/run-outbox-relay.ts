@@ -1,5 +1,6 @@
 import { closeDb } from "../src/db/client";
 import { getRuntimeConfig } from "../src/lib/config/runtime";
+import { createOutboxDispatchHandler } from "../src/lib/outbox-dispatch";
 import { pollAndRelayBatch } from "../src/lib/outbox-relay";
 
 const runtime = getRuntimeConfig();
@@ -13,9 +14,7 @@ try {
     leaseDurationSeconds: runtime.outboxLeaseDurationSeconds,
     maxAttempts: runtime.outboxMaxAttempts,
     backoffMultiplierSeconds: runtime.outboxBackoffMultiplierSeconds,
-    handler: async (topic, key, _payload) => {
-      console.log(`[relay] Dispatched topic=${topic} key=${key}`);
-    },
+    handler: createOutboxDispatchHandler(),
   });
 
   console.log(

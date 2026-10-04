@@ -36,6 +36,11 @@ locals {
     var.applicationinsights_connection_string == null ? {} : {
       APPLICATIONINSIGHTS_CONNECTION_STRING = var.applicationinsights_connection_string
     },
+    var.outbox_dispatch_url == null ? {} : {
+      OUTBOX_DISPATCH_URL        = var.outbox_dispatch_url
+      OUTBOX_DISPATCH_SECRET     = var.outbox_dispatch_secret
+      OUTBOX_DISPATCH_TIMEOUT_MS = tostring(var.outbox_dispatch_timeout_ms)
+    },
   )
 }
 

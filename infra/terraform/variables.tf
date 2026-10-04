@@ -184,6 +184,25 @@ variable "outbox_backoff_multiplier_seconds" {
   description = "Retry backoff multiplier for outbox delivery failures."
 }
 
+variable "outbox_dispatch_url" {
+  type        = string
+  default     = null
+  description = "Optional HTTPS endpoint that accepts signed transactional outbox events. Required before enabling a relay."
+}
+
+variable "outbox_dispatch_secret" {
+  type        = string
+  sensitive   = true
+  default     = null
+  description = "Optional HMAC secret for the configured transactional outbox endpoint."
+}
+
+variable "outbox_dispatch_timeout_ms" {
+  type        = number
+  default     = null
+  description = "Optional timeout for transactional outbox endpoint requests."
+}
+
 variable "gift_card_encryption_key" {
   type        = string
   sensitive   = true
