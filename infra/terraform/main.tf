@@ -5,9 +5,9 @@ locals {
   }
 
   outbox_dispatch_values = [
-    trimspace(coalesce(var.outbox_dispatch_url, "")),
-    trimspace(coalesce(var.outbox_dispatch_secret, "")),
-    trimspace(coalesce(var.outbox_dispatch_timeout_ms, "")),
+    trimspace(var.outbox_dispatch_url == null ? "" : var.outbox_dispatch_url),
+    trimspace(var.outbox_dispatch_secret == null ? "" : var.outbox_dispatch_secret),
+    trimspace(var.outbox_dispatch_timeout_ms == null ? "" : var.outbox_dispatch_timeout_ms),
   ]
   outbox_dispatch_empty      = alltrue([for value in local.outbox_dispatch_values : value == ""])
   outbox_dispatch_configured = alltrue([for value in local.outbox_dispatch_values : value != ""])
@@ -45,9 +45,9 @@ locals {
       APPLICATIONINSIGHTS_CONNECTION_STRING = var.applicationinsights_connection_string
     },
     local.outbox_dispatch_configured ? {
-      OUTBOX_DISPATCH_URL        = trimspace(coalesce(var.outbox_dispatch_url, ""))
-      OUTBOX_DISPATCH_SECRET     = coalesce(var.outbox_dispatch_secret, "")
-      OUTBOX_DISPATCH_TIMEOUT_MS = trimspace(coalesce(var.outbox_dispatch_timeout_ms, ""))
+      OUTBOX_DISPATCH_URL        = trimspace(var.outbox_dispatch_url == null ? "" : var.outbox_dispatch_url)
+      OUTBOX_DISPATCH_SECRET     = var.outbox_dispatch_secret == null ? "" : var.outbox_dispatch_secret
+      OUTBOX_DISPATCH_TIMEOUT_MS = trimspace(var.outbox_dispatch_timeout_ms == null ? "" : var.outbox_dispatch_timeout_ms)
     } : {},
   )
 }

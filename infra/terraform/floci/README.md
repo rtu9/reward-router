@@ -12,8 +12,18 @@ Supply all identifiers and the Floci metadata endpoint from the local operator e
 Example shape:
 
 ```sh
-terraform init
-terraform plan \
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  --volume "$PWD:/workspace" \
+  --workdir /workspace \
+  --env HOME=/tmp \
+  hashicorp/terraform:1.8.5 init
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  --volume "$PWD:/workspace" \
+  --workdir /workspace \
+  --env HOME=/tmp \
+  hashicorp/terraform:1.8.5 plan \
   -var='metadata_host=...' \
   -var='subscription_id=...' \
   -var='tenant_id=...' \
@@ -21,8 +31,13 @@ terraform plan \
   -var='client_secret=...' \
   -var='resource_group_name=...' \
   -var='location=...' \
-  -out=/secure/operator/floci.tfplan
-terraform apply /secure/operator/floci.tfplan
+  -out=/workspace/floci.tfplan
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  --volume "$PWD:/workspace" \
+  --workdir /workspace \
+  --env HOME=/tmp \
+  hashicorp/terraform:1.8.5 apply /workspace/floci.tfplan
 ```
 
 Use `enable_sql=true` only after a local Floci compatibility plan confirms that the SQL management service is enabled. The application’s normal local/CI path remains `docker compose up --build --wait`, which is the parity-tested path.

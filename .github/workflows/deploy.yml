@@ -97,7 +97,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts --legacy-peer-deps
-      - uses: hashicorp/setup-terraform@v3
       - name: Validate operator deployment configuration
         run: npm run deploy:check
       - name: Configure optional affiliate webhook secrets
@@ -107,10 +106,75 @@ jobs:
             compact_secrets="$(jq -c . <<< "${AFFILIATE_WEBHOOK_SECRETS_JSON}")"
             printf 'TF_VAR_affiliate_webhook_secrets=%s\n' "${compact_secrets}" >> "$GITHUB_ENV"
           fi
-      - name: Terraform init
-        working-directory: infra/terraform
+      - name: Terraform validate, plan, apply, and output
+        shell: bash
         run: |
-          terraform init \
+          set -euo pipefail
+
+          terraform_env_args=(
+            --env ARM_CLIENT_ID
+            --env ARM_SUBSCRIPTION_ID
+            --env ARM_TENANT_ID
+            --env ARM_USE_OIDC
+            --env ACTIONS_ID_TOKEN_REQUEST_URL
+            --env ACTIONS_ID_TOKEN_REQUEST_TOKEN
+            --env TF_VAR_resource_group_name
+            --env TF_VAR_location
+            --env TF_VAR_sql_server_name
+            --env TF_VAR_sql_database_name
+            --env TF_VAR_sql_admin_login
+            --env TF_VAR_sql_admin_password
+            --env TF_VAR_sql_sku_name
+            --env TF_VAR_sql_auto_pause_delay_in_minutes
+            --env TF_VAR_sql_min_capacity
+            --env TF_VAR_sql_max_size_gb
+            --env TF_VAR_sql_storage_account_type
+            --env TF_VAR_static_web_app_name
+            --env TF_VAR_application_insights_name
+            --env TF_VAR_log_analytics_workspace_name
+            --env TF_VAR_log_analytics_sku
+            --env TF_VAR_log_analytics_retention_in_days
+            --env TF_VAR_app_url
+            --env TF_VAR_database_url
+            --env TF_VAR_better_auth_secret
+            --env TF_VAR_microsoft_client_id
+            --env TF_VAR_microsoft_client_secret
+            --env TF_VAR_microsoft_tenant_id
+            --env TF_VAR_better_auth_db_pool_min
+            --env TF_VAR_better_auth_db_pool_max
+            --env TF_VAR_reward_issuer
+            --env TF_VAR_affiliate_webhook_max_age_seconds
+            --env TF_VAR_default_platform_fee_bps
+            --env TF_VAR_minimum_redemption_paise
+            --env TF_VAR_maximum_redemption_paise
+            --env TF_VAR_reconciliation_batch_size
+            --env TF_VAR_account_history_limit
+            --env TF_VAR_max_request_body_bytes
+            --env TF_VAR_outbox_batch_size
+            --env TF_VAR_outbox_lease_duration_seconds
+            --env TF_VAR_outbox_max_attempts
+            --env TF_VAR_outbox_backoff_multiplier_seconds
+            --env TF_VAR_outbox_dispatch_url
+            --env TF_VAR_outbox_dispatch_secret
+            --env TF_VAR_outbox_dispatch_timeout_ms
+            --env TF_VAR_gift_card_encryption_key
+          )
+
+          if [[ -n "${TF_VAR_affiliate_webhook_secrets:-}" ]]; then
+            terraform_env_args+=(--env TF_VAR_affiliate_webhook_secrets)
+          fi
+
+          terraform_docker() {
+            docker run --rm \
+              --user "$(id -u):$(id -g)" \
+              --volume "${GITHUB_WORKSPACE}:/workspace" \
+              --workdir /workspace/infra/terraform \
+              --env HOME=/tmp \
+              "${terraform_env_args[@]}" \
+              hashicorp/terraform:1.8.5 "$@"
+          }
+
+          terraform_docker init \
             -backend-config="resource_group_name=${TF_STATE_RESOURCE_GROUP}" \
             -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
             -backend-config="container_name=${TF_STATE_CONTAINER}" \
@@ -119,31 +183,23 @@ jobs:
             -backend-config="subscription_id=${ARM_SUBSCRIPTION_ID}" \
             -backend-config="tenant_id=${ARM_TENANT_ID}" \
             -backend-config="client_id=${ARM_CLIENT_ID}"
-      - name: Terraform validate and plan
-        working-directory: infra/terraform
-        run: |
-          terraform fmt -check
-          terraform validate
-          terraform plan -out=reward-router.tfplan
-      - name: Terraform apply
-        working-directory: infra/terraform
-        run: terraform apply -auto-approve reward-router.tfplan
-      - name: Apply application database migrations
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          NODE_ENV: production
-        run: npm run db:migrate
-      - name: Read Static Web Apps deployment token
-        working-directory: infra/terraform
-        shell: bash
-        run: |
-          deployment_token="$(terraform output -raw static_web_app_api_key)"
+          terraform_docker fmt -check
+          terraform_docker validate
+          terraform_docker plan -out=reward-router.tfplan
+          terraform_docker apply -auto-approve reward-router.tfplan
+
+          deployment_token="$(terraform_docker output -raw static_web_app_api_key)"
           if [[ -z "${deployment_token}" ]]; then
             echo "Terraform did not return a Static Web Apps deployment token."
             exit 1
           fi
           echo "::add-mask::${deployment_token}"
           printf 'STATIC_WEB_APP_API_TOKEN=%s\n' "${deployment_token}" >> "$GITHUB_ENV"
+      - name: Apply application database migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NODE_ENV: production
+        run: npm run db:migrate
       - name: Deploy to Azure Static Web Apps
         uses: Azure/static-web-apps-deploy@v1
         env:
