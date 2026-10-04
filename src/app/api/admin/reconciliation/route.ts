@@ -1,5 +1,8 @@
 import { requirePrincipal } from "@/lib/auth";
+import { getRuntimeConfig } from "@/lib/config/runtime";
+import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { ingestSettlementBatch, listReconciliationCases, type SettlementRecord } from "@/lib/reconciliation-service";
+import { readRequestBody } from "@/lib/request-body";
 
 export async function GET() {
   try {
@@ -23,20 +26,14 @@ export async function GET() {
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
     const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : 500;
-    return Response.json({ error: message }, { status });
+    return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }
 
 export async function POST(request: Request) {
   try {
     await requirePrincipal("admin");
-    const length = Number(request.headers.get("content-length") ?? "0");
-    if (length > 256_000) return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-
-    const raw = await request.text();
-    if (Buffer.byteLength(raw, "utf8") > 256_000) {
-      return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-    }
+    const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
 
     const body = JSON.parse(raw) as { network?: unknown; records?: unknown[] };
     if (typeof body.network !== "string" || !body.network) {
@@ -48,12 +45,27 @@ export async function POST(request: Request) {
 
     const records: SettlementRecord[] = body.records.map((r) => {
       const rec = r as Record<string, unknown>;
+      if (
+        typeof rec.settlementId !== "string" ||
+        !rec.settlementId ||
+        typeof rec.externalOrderId !== "string" ||
+        !rec.externalOrderId ||
+        typeof rec.amountPaise !== "string" ||
+        !/^\d+$/.test(rec.amountPaise) ||
+        typeof rec.settledAt !== "string" ||
+        !rec.settledAt
+      ) {
+        throw new Error("INVALID_SETTLEMENT_RECORD");
+      }
+      if (!Number.isFinite(Date.parse(rec.settledAt))) throw new Error("INVALID_SETTLED_AT");
+      const amountPaise = BigInt(rec.amountPaise);
+      if (amountPaise <= 0n) throw new Error("INVALID_SETTLEMENT_AMOUNT");
       return {
-        settlementId: String(rec.settlementId ?? ""),
-        externalOrderId: String(rec.externalOrderId ?? ""),
+        settlementId: rec.settlementId,
+        externalOrderId: rec.externalOrderId,
         externalComponentId: rec.externalComponentId ? String(rec.externalComponentId) : undefined,
-        amountPaise: BigInt(String(rec.amountPaise ?? "0")),
-        settledAt: String(rec.settledAt ?? new Date().toISOString()),
+        amountPaise,
+        settledAt: rec.settledAt,
       };
     });
 
@@ -61,7 +73,14 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, result }, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
-    const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : 500;
-    return Response.json({ error: message }, { status });
+    const status =
+      message === "AUTHENTICATION_REQUIRED"
+        ? 401
+        : message === "AUTHORIZATION_REQUIRED"
+          ? 403
+          : message.startsWith("INVALID_")
+            ? 400
+            : 500;
+    return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }

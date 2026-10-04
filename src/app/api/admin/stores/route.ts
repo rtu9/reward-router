@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { normalizeAffiliateNetwork } from "@/lib/affiliate/network";
 import { requirePrincipal } from "@/lib/auth";
+import { getRuntimeConfig } from "@/lib/config/runtime";
+import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { createStoreRepository } from "@/lib/repository";
 import type { StoreRecord } from "@/lib/repository/types";
+import { readRequestBody } from "@/lib/request-body";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const parameterPattern = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -17,6 +21,16 @@ function validateStore(value: unknown): StoreRecord {
   if (typeof input.trackingParameter !== "string" || !parameterPattern.test(input.trackingParameter))
     throw new Error("INVALID_TRACKING_PARAMETER");
   if (typeof input.enabled !== "boolean") throw new Error("INVALID_STORE_ENABLED");
+  let maxCashbackPaise: bigint;
+  try {
+    if (typeof input.maxCashbackPaise !== "string" || !/^\d+$/.test(input.maxCashbackPaise)) {
+      throw new Error("INVALID_MAX_CASHBACK");
+    }
+    maxCashbackPaise = BigInt(input.maxCashbackPaise);
+  } catch {
+    throw new Error("INVALID_MAX_CASHBACK");
+  }
+  if (maxCashbackPaise <= 0n) throw new Error("INVALID_MAX_CASHBACK");
   if (
     typeof input.incentivePermissionVerifiedAt !== "string" ||
     !Number.isFinite(Date.parse(input.incentivePermissionVerifiedAt))
@@ -32,8 +46,9 @@ function validateStore(value: unknown): StoreRecord {
     slug: input.slug,
     name: input.name.trim(),
     destinationUrl: destination.toString(),
-    network: input.network.trim(),
+    network: normalizeAffiliateNetwork(input.network),
     trackingParameter: input.trackingParameter,
+    maxCashbackPaise: maxCashbackPaise.toString(),
     enabled: input.enabled,
     incentivePermissionVerifiedAt: input.incentivePermissionVerifiedAt,
     updatedAt: now,
@@ -57,10 +72,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requirePrincipal("admin");
-    const length = Number(request.headers.get("content-length") ?? "0");
-    if (length > 64_000) return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-    const raw = await request.text();
-    if (Buffer.byteLength(raw, "utf8") > 64_000) return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
     const store = validateStore(JSON.parse(raw) as unknown);
     return Response.json(await createStoreRepository().upsertStore(store), { status: 201 });
   } catch (error) {
@@ -73,6 +85,6 @@ export async function POST(request: Request) {
           : message.startsWith("INVALID_")
             ? 400
             : 500;
-    return Response.json({ error: message }, { status });
+    return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }

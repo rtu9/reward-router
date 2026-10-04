@@ -1,5 +1,8 @@
 import { requirePrincipal } from "@/lib/auth";
+import { getRuntimeConfig } from "@/lib/config/runtime";
 import { type AddGiftCardItemInput, addGiftCardInventoryBatch, getInventorySummary } from "@/lib/gift-card-service";
+import { sanitizeErrorMessage } from "@/lib/http-errors";
+import { readRequestBody } from "@/lib/request-body";
 
 export async function GET() {
   try {
@@ -26,13 +29,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requirePrincipal("admin");
-    const length = Number(request.headers.get("content-length") ?? "0");
-    if (length > 128_000) return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-
-    const raw = await request.text();
-    if (Buffer.byteLength(raw, "utf8") > 128_000) {
-      return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
-    }
+    const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
 
     const body = JSON.parse(raw) as { items?: unknown[] };
     if (!Array.isArray(body.items) || body.items.length === 0) {
@@ -41,10 +38,21 @@ export async function POST(request: Request) {
 
     const items: AddGiftCardItemInput[] = body.items.map((i) => {
       const item = i as Record<string, unknown>;
+      let denominationPaise: bigint;
+      try {
+        if (typeof item.denominationPaise !== "string" || !/^\d+$/.test(item.denominationPaise)) {
+          throw new Error("INVALID_DENOMINATION");
+        }
+        denominationPaise = BigInt(item.denominationPaise);
+      } catch {
+        throw new Error("INVALID_DENOMINATION");
+      }
+      if (typeof item.issuer !== "string" || !item.issuer) throw new Error("INVALID_ISSUER");
+      if (typeof item.code !== "string" || !item.code) throw new Error("EMPTY_GIFT_CARD_SECRET");
       return {
-        issuer: String(item.issuer ?? ""),
-        denominationPaise: BigInt(String(item.denominationPaise ?? "0")),
-        code: String(item.code ?? ""),
+        issuer: item.issuer,
+        denominationPaise,
+        code: item.code,
         pin: item.pin ? String(item.pin) : undefined,
         expiresAt: item.expiresAt ? String(item.expiresAt) : undefined,
       };
@@ -59,9 +67,9 @@ export async function POST(request: Request) {
         ? 401
         : message === "AUTHORIZATION_REQUIRED"
           ? 403
-          : message.startsWith("INVALID_") || message.startsWith("EMPTY_")
+          : message === "UNSUPPORTED_REWARD_ISSUER" || message.startsWith("INVALID_") || message.startsWith("EMPTY_")
             ? 400
             : 500;
-    return Response.json({ error: message }, { status });
+    return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }

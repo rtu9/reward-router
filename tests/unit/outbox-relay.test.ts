@@ -101,9 +101,13 @@ describe("Outbox Relay and Idempotent Consumer", () => {
         expect(worker2Leased.some((m) => m.id === messageId)).toBe(false);
 
         // Process message with successful handler
-        const delivered = await processOutboxMessage(myMessage, async (_t, _k, payload) => {
-          expect((payload as { unique: string }).unique).toBe(unique);
-        });
+        const delivered = await processOutboxMessage(
+          myMessage,
+          async (_t, _k, payload) => {
+            expect((payload as { unique: string }).unique).toBe(unique);
+          },
+          { maxAttempts: 2, backoffMultiplierSeconds: 2 },
+        );
         expect(delivered).toBe(true);
 
         const afterDelivery = (await db.select().from(outboxMessages).where(eq(outboxMessages.id, messageId)))[0];
@@ -169,7 +173,7 @@ describe("Outbox Relay and Idempotent Consumer", () => {
           async () => {
             throw new Error("PERMANENT_ERROR");
           },
-          { maxAttempts: 2, now },
+          { maxAttempts: 2, backoffMultiplierSeconds: 2, now },
         );
         expect(exhaustedResult).toBe(false);
 
@@ -205,6 +209,9 @@ describe("Outbox Relay and Idempotent Consumer", () => {
         const relayResult = await pollAndRelayBatch({
           lockOwner: "batch-worker",
           batchSize: 10,
+          leaseDurationSeconds: 10,
+          maxAttempts: 2,
+          backoffMultiplierSeconds: 2,
           topic,
           handler: async (t, k) => {
             expect(t).toBe(topic);

@@ -2,6 +2,8 @@ import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { outboxMessages } from "@/db/schema";
 import { requirePrincipal } from "@/lib/auth";
+import { getRuntimeConfig } from "@/lib/config/runtime";
+import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { pollAndRelayBatch } from "@/lib/outbox-relay";
 
 export async function GET() {
@@ -38,27 +40,21 @@ export async function GET() {
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
     const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : 500;
-    return Response.json({ error: message }, { status });
+    return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }
 
-export async function POST(request: Request) {
+export async function POST() {
   try {
     await requirePrincipal("admin");
-
-    let batchSize = 50;
-    try {
-      const body = (await request.json()) as { batchSize?: unknown };
-      if (typeof body.batchSize === "number" && body.batchSize > 0 && body.batchSize <= 200) {
-        batchSize = Math.floor(body.batchSize);
-      }
-    } catch {
-      // Body is optional; default to 50
-    }
+    const runtime = getRuntimeConfig();
 
     const result = await pollAndRelayBatch({
       lockOwner: "admin-api-relay",
-      batchSize,
+      batchSize: runtime.outboxBatchSize,
+      leaseDurationSeconds: runtime.outboxLeaseDurationSeconds,
+      maxAttempts: runtime.outboxMaxAttempts,
+      backoffMultiplierSeconds: runtime.outboxBackoffMultiplierSeconds,
       handler: async (topic, messageKey, _payload) => {
         // In serverless environment, log dispatched event. External webhooks/consumers can be plugged in here.
         console.log(`[outbox-relay] Dispatched event topic=${topic} key=${messageKey}`);
@@ -75,6 +71,6 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
     const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : 500;
-    return Response.json({ error: message }, { status });
+    return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }

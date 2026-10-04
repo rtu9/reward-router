@@ -5,9 +5,9 @@ import { outboxMessages } from "@/db/schema";
 export type OutboxRow = typeof outboxMessages.$inferSelect;
 
 export interface LeaseOptions {
-  batchSize?: number;
+  batchSize: number;
   lockOwner: string;
-  leaseDurationSeconds?: number;
+  leaseDurationSeconds: number;
   topic?: string;
   now?: Date;
 }
@@ -15,11 +15,11 @@ export interface LeaseOptions {
 export interface RelayOptions {
   lockOwner: string;
   handler: (topic: string, messageKey: string, payload: unknown) => Promise<void>;
-  batchSize?: number;
-  leaseDurationSeconds?: number;
+  batchSize: number;
+  leaseDurationSeconds: number;
   topic?: string;
-  maxAttempts?: number;
-  backoffMultiplierSeconds?: number;
+  maxAttempts: number;
+  backoffMultiplierSeconds: number;
 }
 
 export interface RelayResult {
@@ -30,10 +30,8 @@ export interface RelayResult {
 
 export async function leaseOutboxBatch(options: LeaseOptions): Promise<OutboxRow[]> {
   const db = await getDb();
-  const batchSize = options.batchSize ?? 10;
-  const leaseDurationSeconds = options.leaseDurationSeconds ?? 30;
   const now = options.now ?? new Date();
-  const lockedUntil = new Date(now.getTime() + leaseDurationSeconds * 1000);
+  const lockedUntil = new Date(now.getTime() + options.leaseDurationSeconds * 1000);
 
   return db.transaction(async (tx) => {
     // Select candidates eligible for lease
@@ -54,7 +52,7 @@ export async function leaseOutboxBatch(options: LeaseOptions): Promise<OutboxRow
       .where(and(...conditions))
       .orderBy(asc(outboxMessages.createdAt))
       .offset(0)
-      .fetch(batchSize);
+      .fetch(options.batchSize);
 
     if (candidates.length === 0) return [];
 
@@ -77,14 +75,12 @@ export async function processOutboxMessage(
   message: OutboxRow,
   handler: (topic: string, messageKey: string, payload: unknown) => Promise<void>,
   options: {
-    maxAttempts?: number;
-    backoffMultiplierSeconds?: number;
+    maxAttempts: number;
+    backoffMultiplierSeconds: number;
     now?: Date;
-  } = {},
+  },
 ): Promise<boolean> {
   const db = await getDb();
-  const maxAttempts = options.maxAttempts ?? 5;
-  const backoffMultiplierSeconds = options.backoffMultiplierSeconds ?? 5;
   const now = options.now ?? new Date();
 
   let parsedPayload: unknown;
@@ -111,9 +107,9 @@ export async function processOutboxMessage(
     return true;
   } catch (error) {
     const attempts = message.attempts + 1;
-    const isExhausted = attempts >= maxAttempts;
+    const isExhausted = attempts >= options.maxAttempts;
     const nextStatus = isExhausted ? "dead_letter" : "pending";
-    const backoffSeconds = attempts * backoffMultiplierSeconds;
+    const backoffSeconds = attempts * options.backoffMultiplierSeconds;
     const nextAvailableAt = new Date(now.getTime() + backoffSeconds * 1000);
     const errorMessage = error instanceof Error ? error.message : String(error);
 

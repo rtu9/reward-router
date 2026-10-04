@@ -29,6 +29,18 @@ import type { StoreRecord } from "@/lib/repository/types";
 const hasDb = Boolean(process.env.DATABASE_URL);
 const encryptionKey = Buffer.alloc(32, "x").toString("base64");
 process.env.GIFT_CARD_ENCRYPTION_KEY ??= encryptionKey;
+process.env.REWARD_ISSUER ??= "Amazon";
+process.env.AFFILIATE_WEBHOOK_MAX_AGE_SECONDS ??= "300";
+process.env.DEFAULT_PLATFORM_FEE_BPS ??= "0";
+process.env.MINIMUM_REDEMPTION_PAISE ??= "10000";
+process.env.MAXIMUM_REDEMPTION_PAISE ??= "1000000";
+process.env.RECONCILIATION_BATCH_SIZE ??= "100";
+process.env.ACCOUNT_HISTORY_LIMIT ??= "100";
+process.env.MAX_REQUEST_BODY_BYTES ??= "256000";
+process.env.RELAY_BATCH_SIZE ??= "50";
+process.env.OUTBOX_LEASE_DURATION_SECONDS ??= "30";
+process.env.OUTBOX_MAX_ATTEMPTS ??= "5";
+process.env.OUTBOX_BACKOFF_MULTIPLIER_SECONDS ??= "5";
 
 describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
   it("executes complete lifecycle: click -> attribution -> settlement -> encrypted redemption", async () => {
@@ -68,6 +80,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
         destinationUrl: "https://merchant.example.com/shop",
         network: "impact",
         trackingParameter: "subid1",
+        maxCashbackPaise: "7500",
         enabled: true,
         incentivePermissionVerifiedAt: now.toISOString(),
         updatedAt: now.toISOString(),
@@ -80,6 +93,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
         destinationUrl: store.destinationUrl,
         network: store.network,
         trackingParameter: store.trackingParameter,
+        maxCashbackPaise: BigInt(store.maxCashbackPaise),
         enabled: store.enabled,
         incentivePermissionVerifiedAt: now,
         updatedAt: now,
@@ -108,7 +122,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
       });
 
       expect(ingestResult.status).toBe("applied");
-      expect(ingestResult.pendingRewardPaise).toBe(10_000n);
+      expect(ingestResult.pendingRewardPaise).toBe(7_500n);
       expect(ingestResult.redeemableRewardPaise).toBe(0n);
 
       // 4. Exact replay returns idempotent result
@@ -124,7 +138,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
         occurredAt: now.toISOString(),
       });
       expect(replayResult.status).toBe("replayed");
-      expect(replayResult.pendingRewardPaise).toBe(10_000n);
+      expect(replayResult.pendingRewardPaise).toBe(7_500n);
 
       // 5. Changed event payload with same ID fails with EVENT_ID_COLLISION
       await expect(
@@ -158,6 +172,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
         storeSlug,
         network: "impact",
         platformFeeBps: 0,
+        maxCashbackPaise: 7_500n,
         createdAt: now,
       });
 
@@ -181,7 +196,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
           settlementId,
           externalOrderId: orderId,
           externalComponentId: `${convId}:order`,
-          amountPaise: 10_000n,
+          amountPaise: 7_500n,
           settledAt: new Date().toISOString(),
         },
       ]);
@@ -189,13 +204,13 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
       expect(batchResult.settledCount).toBe(1);
       expect(batchResult.unresolvedCount).toBe(0);
 
-      // 8. Add encrypted gift card inventory item (₹100 = 10,000 paise)
+      // 8. Add encrypted gift card inventory item (₹75 = 7,500 paise)
       const giftSecret = `AMZN-GIFT-${unique}`;
       const pinSecret = "1234";
       await addGiftCardInventoryBatch([
         {
           issuer: "Amazon",
-          denominationPaise: 10_000n,
+          denominationPaise: 7_500n,
           code: giftSecret,
           pin: pinSecret,
         },
@@ -208,11 +223,11 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
       // 9. Redeem gift card using settled redeemable balance
       const redeemed = await redeemGiftCard(principal, {
         issuer: "Amazon",
-        denominationPaise: 10_000n,
+        denominationPaise: 7_500n,
       });
 
       expect(redeemed.issuer).toBe("Amazon");
-      expect(redeemed.denominationPaise).toBe(10_000n);
+      expect(redeemed.denominationPaise).toBe(7_500n);
       expect(redeemed.code).toBe(giftSecret);
       expect(redeemed.pin).toBe(pinSecret);
 
@@ -220,7 +235,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
       await expect(
         redeemGiftCard(principal, {
           issuer: "Amazon",
-          denominationPaise: 10_000n,
+          denominationPaise: 7_500n,
         }),
       ).rejects.toThrow();
     } finally {

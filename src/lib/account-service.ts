@@ -1,7 +1,8 @@
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { appUsers, balanceProjections, conversionComponents, merchantOrders, stores } from "@/db/schema";
+import { appUserRoles, appUsers, balanceProjections, conversionComponents, merchantOrders, stores } from "@/db/schema";
 import type { AppPrincipal } from "@/lib/auth";
+import { getRuntimeConfig } from "@/lib/config/runtime";
 
 export async function ensurePrincipalAccount(principal: AppPrincipal) {
   const db = await getDb();
@@ -32,8 +33,18 @@ export async function ensurePrincipalAccount(principal: AppPrincipal) {
   });
 }
 
+export async function hasApplicationRole(userId: string, role: "admin") {
+  const db = await getDb();
+  const rows = await db
+    .select({ role: appUserRoles.role })
+    .from(appUserRoles)
+    .where(and(eq(appUserRoles.userId, userId), eq(appUserRoles.role, role)));
+  return rows.length > 0;
+}
+
 export async function getAccountSnapshot(principal: AppPrincipal) {
   const { balance } = await ensurePrincipalAccount(principal);
+  const { accountHistoryLimit } = getRuntimeConfig();
   const db = await getDb();
   const orderRows = await db
     .select({
@@ -62,7 +73,7 @@ export async function getAccountSnapshot(principal: AppPrincipal) {
   }
   return {
     balance,
-    orders: orderRows.slice(0, 100).map((order) => ({
+    orders: orderRows.slice(0, accountHistoryLimit).map((order) => ({
       id: order.id,
       externalOrderId: order.externalOrderId,
       status: order.status,

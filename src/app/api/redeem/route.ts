@@ -1,6 +1,9 @@
 import { requirePrincipal } from "@/lib/auth";
+import { getRuntimeConfig } from "@/lib/config/runtime";
 import { listUserRedemptions, type RedeemGiftCardInput, redeemGiftCard } from "@/lib/gift-card-service";
+import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { listAvailableGiftCardInventory } from "@/lib/inventory-service";
+import { readRequestBody } from "@/lib/request-body";
 
 export async function GET() {
   try {
@@ -35,14 +38,22 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const principal = await requirePrincipal("authenticated");
-    const raw = await request.text();
+    const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
     const body = JSON.parse(raw) as Record<string, unknown>;
 
     if (typeof body.issuer !== "string" || !body.issuer) {
       return Response.json({ error: "INVALID_ISSUER" }, { status: 400 });
     }
 
-    const denominationPaise = BigInt(String(body.denominationPaise ?? "0"));
+    let denominationPaise: bigint;
+    try {
+      if (typeof body.denominationPaise !== "string" || !/^\d+$/.test(body.denominationPaise)) {
+        throw new Error("INVALID_DENOMINATION");
+      }
+      denominationPaise = BigInt(body.denominationPaise);
+    } catch {
+      return Response.json({ error: "INVALID_DENOMINATION" }, { status: 400 });
+    }
     if (denominationPaise <= 0n) {
       return Response.json({ error: "INVALID_DENOMINATION" }, { status: 400 });
     }
@@ -73,12 +84,13 @@ export async function POST(request: Request) {
         ? 401
         : message === "INSUFFICIENT_REDEEMABLE_BALANCE" ||
             message === "INVALID_REDEMPTION_RANGE" ||
+            message === "UNSUPPORTED_REWARD_ISSUER" ||
             message.startsWith("INVALID_")
           ? 400
           : message === "NO_INVENTORY_AVAILABLE"
             ? 404
             : 500;
 
-    return Response.json({ ok: false, error: message }, { status });
+    return Response.json({ ok: false, error: sanitizeErrorMessage(error, "REDEMPTION_FAILED") }, { status });
   }
 }
