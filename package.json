@@ -12,6 +12,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:compose": "tsx scripts/start-compose.ts",
     "lint": "biome lint . --reporter=summary",
     "format": "biome format --write .",
     "format:check": "biome format . --reporter=summary",
@@ -29,14 +30,19 @@
     "db:migrate": "drizzle-kit migrate",
     "env:check": "tsx scripts/validate-env.ts",
     "env:check:production": "NODE_ENV=production tsx scripts/validate-env.ts",
-    "ci:create-identity": "tsx scripts/create-ci-identity.ts"
+    "admin:grant": "tsx scripts/grant-admin.ts"
   },
   "dependencies": {
+    "@better-auth/kysely-adapter": "^1.7.7",
+    "better-auth": "^1.7.7",
     "drizzle-orm": "1.0.0-rc.4",
+    "kysely": "^0.29.6",
     "mssql": "12.7.2",
     "next": "16.3.7",
     "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "react-dom": "19.2.7",
+    "tarn": "^3.1.2",
+    "tedious": "^20.3.3"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.12",

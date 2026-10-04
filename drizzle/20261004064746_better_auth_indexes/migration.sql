@@ -1,0 +1,1 @@
+CREATE INDEX [auth_verifications_identifier_idx] ON [auth_verifications] ([identifier]);

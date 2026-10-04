@@ -1,6 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
+
+const baseURL = process.env.REWARD_ROUTER_BASE_URL;
+if (!baseURL) throw new Error("MISSING_REWARD_ROUTER_BASE_URL");
+
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
@@ -10,7 +15,7 @@ export default defineConfig({
     {
       name: "desktop",
       use: {
-        baseURL: "http://127.0.0.1:3108",
+        baseURL,
         trace: "retain-on-failure",
         screenshot: "only-on-failure",
         ...devices["Desktop Chrome"],
@@ -19,21 +24,11 @@ export default defineConfig({
     {
       name: "mobile",
       use: {
-        baseURL: "http://127.0.0.1:3108",
+        baseURL,
         trace: "retain-on-failure",
         screenshot: "only-on-failure",
         ...devices["Pixel 7"],
       },
     },
   ],
-  webServer: {
-    command: "npm run dev -- --port 3108",
-    url: "http://127.0.0.1:3108/api/health",
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-    env: {
-      DATABASE_URL: process.env.DATABASE_URL ?? "",
-      CI_AUTH_TESTING: process.env.CI === "true" ? "true" : "false",
-    },
-  },
 });

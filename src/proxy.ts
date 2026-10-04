@@ -1,31 +1,45 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { hasApplicationRole } from "@/lib/account-service";
+import { auth } from "@/lib/auth-server";
 
-interface PrincipalShape {
-  userRoles?: string[];
-}
-function rolesFrom(request: NextRequest) {
-  const productionPrincipal = request.headers.get("x-ms-client-principal");
-  const ciPrincipal =
-    process.env.CI === "true" && process.env.NODE_ENV !== "production" && process.env.CI_AUTH_TESTING === "true"
-      ? request.headers.get("x-ci-client-principal")
-      : null;
-  const encoded = productionPrincipal ?? ciPrincipal;
-  if (!encoded) return [];
-  try {
-    const value = JSON.parse(Buffer.from(encoded, "base64").toString("utf8")) as PrincipalShape;
-    return Array.isArray(value.userRoles) ? value.userRoles : [];
-  } catch {
-    return [];
-  }
+const AUTHENTICATED_PREFIXES = ["/dashboard", "/orders", "/redeem", "/api/me", "/api/redeem"];
+const ADMIN_PREFIXES = ["/admin", "/api/admin"];
+
+function requiresPrefix(pathname: string, prefixes: string[]) {
+  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-export function proxy(request: NextRequest) {
-  const roles = rolesFrom(request);
-  if (!roles.includes("authenticated")) return new NextResponse("Authentication required", { status: 401 });
-  if (request.nextUrl.pathname.startsWith("/admin") && !roles.includes("admin")) {
-    return new NextResponse("Forbidden", { status: 403 });
+function signInRedirect(request: NextRequest) {
+  const callbackURL = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+  const signInURL = new URL("/sign-in", request.url);
+  signInURL.searchParams.set("callbackURL", callbackURL);
+  return NextResponse.redirect(signInURL, 302);
+}
+
+export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const isAdminRoute = requiresPrefix(pathname, ADMIN_PREFIXES);
+  const isAuthenticatedRoute = isAdminRoute || requiresPrefix(pathname, AUTHENTICATED_PREFIXES);
+  if (!isAuthenticatedRoute) return NextResponse.next();
+
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session?.user) return signInRedirect(request);
+
+  if (isAdminRoute && !(await hasApplicationRole(session.user.id, "admin"))) {
+    if (pathname.startsWith("/api/")) return Response.json({ error: "AUTHORIZATION_REQUIRED" }, { status: 403 });
+    return NextResponse.rewrite(new URL("/forbidden", request.url));
   }
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/dashboard/:path*", "/orders/:path*", "/redeem/:path*", "/admin/:path*"] };
+export const proxyConfig = {
+  matcher: [
+    "/dashboard/:path*",
+    "/orders/:path*",
+    "/redeem/:path*",
+    "/api/me",
+    "/api/redeem/:path*",
+    "/admin/:path*",
+    "/api/admin/:path*",
+  ],
+};

@@ -1,4 +1,6 @@
 import { headers } from "next/headers";
+import { ensurePrincipalAccount, hasApplicationRole } from "@/lib/account-service";
+import { auth } from "@/lib/auth-server";
 
 export type AppRole = "authenticated" | "admin";
 export interface AppPrincipal {
@@ -6,38 +8,19 @@ export interface AppPrincipal {
   email: string;
   roles: AppRole[];
 }
-interface SwaPrincipal {
-  userId?: string;
-  userDetails?: string;
-  userRoles?: string[];
-}
-
-function decodePrincipal(value: string): AppPrincipal {
-  let parsed: SwaPrincipal;
-  try {
-    parsed = JSON.parse(Buffer.from(value, "base64").toString("utf8")) as SwaPrincipal;
-  } catch {
-    throw new Error("INVALID_CLIENT_PRINCIPAL");
-  }
-  if (!parsed.userId || !parsed.userDetails || !Array.isArray(parsed.userRoles))
-    throw new Error("INVALID_CLIENT_PRINCIPAL");
-  const roles = parsed.userRoles.filter((role): role is AppRole => role === "authenticated" || role === "admin");
-  if (!roles.includes("authenticated")) throw new Error("AUTHENTICATION_REQUIRED");
-  return { userId: parsed.userId, email: parsed.userDetails, roles };
-}
 
 export async function getPrincipal(): Promise<AppPrincipal | null> {
-  const requestHeaders = await headers();
-  const swa = requestHeaders.get("x-ms-client-principal");
-  if (swa) return decodePrincipal(swa);
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return null;
 
-  // CI-only bridge. The value is generated from the single SQL test identity in
-  // GitHub Actions. It is deliberately impossible to enable in production.
-  if (process.env.CI === "true" && process.env.NODE_ENV !== "production" && process.env.CI_AUTH_TESTING === "true") {
-    const ci = requestHeaders.get("x-ci-client-principal");
-    if (ci) return decodePrincipal(ci);
-  }
-  return null;
+  const principal: AppPrincipal = {
+    userId: session.user.id,
+    email: session.user.email,
+    roles: ["authenticated"],
+  };
+  await ensurePrincipalAccount(principal);
+  if (await hasApplicationRole(principal.userId, "admin")) principal.roles.push("admin");
+  return principal;
 }
 
 export async function requirePrincipal(role: AppRole = "authenticated") {

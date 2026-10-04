@@ -4,7 +4,10 @@ import mssql from "mssql";
 if (process.env.CI !== "true") throw new Error("CI_DATABASE_PREPARATION_REQUIRES_CI");
 const masterUrl = process.env.CI_SQL_MASTER_URL;
 if (!masterUrl) throw new Error("MISSING_CI_SQL_MASTER_URL");
-if (!/Server=(127\.0\.0\.1|localhost)(,1433)?;/i.test(masterUrl))
+const sqlServerHost = process.env.CI_SQL_SERVER_HOST;
+if (!sqlServerHost) throw new Error("MISSING_CI_SQL_SERVER_HOST");
+const escapedHost = sqlServerHost.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+if (!new RegExp(`Server=${escapedHost}(,1433)?;`, "i").test(masterUrl))
   throw new Error("CI_DATABASE_MUST_BE_LOCAL_SQL_SERVER");
 
 let pool: ConnectionPool | undefined;

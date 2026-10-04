@@ -37,6 +37,75 @@ export const appUserRoles = mssqlTable(
   (t) => [primaryKey({ name: "app_user_roles_pk", columns: [t.userId, t.role] })],
 );
 
+export const authUsers = mssqlTable(
+  "auth_users",
+  {
+    id: nvarchar({ length: 128 }).primaryKey(),
+    name: nvarchar({ length: 255 }).notNull(),
+    email: nvarchar({ length: 320 }).notNull(),
+    emailVerified: bit().notNull().default(false),
+    image: nvarchar({ length: 2048 }),
+    createdAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+    updatedAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+  },
+  (t) => [uniqueIndex("auth_users_email_uidx").on(t.email)],
+);
+
+export const authSessions = mssqlTable(
+  "auth_sessions",
+  {
+    id: nvarchar({ length: 128 }).primaryKey(),
+    expiresAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+    token: nvarchar({ length: 255 }).notNull(),
+    createdAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+    updatedAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+    ipAddress: nvarchar({ length: 255 }),
+    userAgent: nvarchar({ length: 2048 }),
+    userId: nvarchar({ length: 128 })
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("auth_sessions_token_uidx").on(t.token), index("auth_sessions_user_idx").on(t.userId)],
+);
+
+export const authAccounts = mssqlTable(
+  "auth_accounts",
+  {
+    id: nvarchar({ length: 128 }).primaryKey(),
+    accountId: nvarchar({ length: 255 }).notNull(),
+    providerId: nvarchar({ length: 255 }).notNull(),
+    userId: nvarchar({ length: 128 })
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    accessToken: nvarchar({ length: "max" }),
+    refreshToken: nvarchar({ length: "max" }),
+    idToken: nvarchar({ length: "max" }),
+    accessTokenExpiresAt: datetime2({ mode: "date", precision: 3 }),
+    refreshTokenExpiresAt: datetime2({ mode: "date", precision: 3 }),
+    scope: nvarchar({ length: 1000 }),
+    password: nvarchar({ length: "max" }),
+    createdAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+    updatedAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("auth_accounts_provider_account_uidx").on(t.providerId, t.accountId),
+    index("auth_accounts_user_idx").on(t.userId),
+  ],
+);
+
+export const authVerifications = mssqlTable(
+  "auth_verifications",
+  {
+    id: nvarchar({ length: 128 }).primaryKey(),
+    identifier: nvarchar({ length: 255 }).notNull(),
+    value: nvarchar({ length: "max" }).notNull(),
+    expiresAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+    createdAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+    updatedAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+  },
+  (t) => [index("auth_verifications_identifier_idx").on(t.identifier)],
+);
+
 export const stores = mssqlTable(
   "stores",
   {
@@ -46,6 +115,7 @@ export const stores = mssqlTable(
     destinationUrl: nvarchar({ length: 2048 }).notNull(),
     network: nvarchar({ length: 80 }).notNull(),
     trackingParameter: nvarchar({ length: 64 }).notNull(),
+    maxCashbackPaise: bigint({ mode: "bigint" }),
     enabled: bit().notNull().default(false),
     incentivePermissionVerifiedAt: datetime2({ mode: "date", precision: 3 }).notNull(),
     updatedAt: datetime2({ mode: "date", precision: 3 }).notNull(),
@@ -67,6 +137,7 @@ export const clicks = mssqlTable(
     storeSlug: nvarchar({ length: 120 }).notNull(),
     network: nvarchar({ length: 80 }).notNull(),
     platformFeeBps: int().notNull(),
+    maxCashbackPaise: bigint({ mode: "bigint" }),
     createdAt: createdAt(),
   },
   (t) => [
