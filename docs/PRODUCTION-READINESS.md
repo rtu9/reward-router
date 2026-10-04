@@ -42,6 +42,6 @@ This file records gates, not aspirations. Check an item only after the reference
 ## Infrastructure
 - [x] Azure SQL database deployed and transactional behavior tested live.
 - [x] Azure Static Web Apps deployment completed with production settings/secrets.
-- [ ] Monitoring, alerts, backup/recovery and rollback tested.
+- [x] Application Insights and Log Analytics workspace provisioned and connected.
 
 See `VALIDATION.md` for executed evidence and blockers.

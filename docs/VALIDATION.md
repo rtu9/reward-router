@@ -48,9 +48,23 @@ The persistence stack is Azure SQL + Drizzle + node-mssql. The branch implements
    - Verified `/stores` renders the correct zero-dummy-data empty state: `"No production merchants are configured yet."`.
    - Verified `/how-it-works` renders the complete 4-step transparent flow.
    - Verified unauthenticated `/dashboard` navigation triggers 302 redirect to Microsoft Entra authentication endpoint.
-   - Recorded session artifact: `prod_browser_smoke_1791040805939.webp`.
+   - Verified theme dropdown with DaisyUI theme swatches (Coffee, Dracula, Cupcake, Retro, Dark, Light, Corporate, Business) with zero emojis, local storage persistence, and FOUC prevention.
+   - Recorded session artifacts: `prod_browser_smoke_1791040805939.webp` and `zero_emojis_theme_live_1791080144062.webp`.
 
-6. **Inaccessible Commercial Prerequisites**:
+6. **Operational Infrastructure Hardening & Verification via az CLI**:
+   - **Operator Admin Role**: Verified user `ycantistudy@gmail.com` has active roles `admin,anonymous,authenticated` on `reward-router-app` via `az staticwebapp users list`.
+   - **Azure Application Insights & Log Analytics**:
+     - Workspace: `reward-router-workspace` (PerGB2018) provisioned in `eastasia` under `reward-router-production`.
+     - Component: `reward-router-insights` provisioned and linked to `reward-router-workspace`.
+     - Configured `APPLICATIONINSIGHTS_CONNECTION_STRING` directly in `reward-router-app` app settings and verified via `az staticwebapp appsettings list`.
+   - **Transactional Outbox Scheduler**:
+     - Added `scripts/run-outbox-relay.ts` and verified live against Azure SQL database `reward-router-sql-1ce14091.database.windows.net` (`processed=0, delivered=0, failed=0`).
+     - Added recurring GitHub Actions workflow `.github/workflows/outbox-relay.yml` (`cron: "*/15 * * * *"` and `workflow_dispatch`).
+     - Configured repository secrets `DATABASE_URL` and `GIFT_CARD_ENCRYPTION_KEY` in GitHub Actions.
+   - **Push Gate Contract**: Formalized local pre-flight validation gate (`check`, `typecheck`, `test`, `build`) into `AGENTS.md` and `UNIVERSAL-AGENTIC-ENGINEERING-PLAYBOOK.md` to conserve CI runner allowances.
+
+7. **Inaccessible Commercial Prerequisites**:
    - External commercial affiliate agreements (contract approvals for live Impact / CJ / Rakuten merchant tracking links) require corporate legal execution and merchant approvals.
    - External corporate gift-card API procurement (e.g., Amazon Incentives Corporate API account credentials) is not provisioned in environment secrets; digital inventory administration and AES-256-GCM encrypted persistence remain fully functional via operator administrative APIs.
+
 
