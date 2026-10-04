@@ -4,6 +4,14 @@ locals {
     "AFFILIATE_WEBHOOK_SECRET_${upper(replace(replace(network, ".", "_"), "-", "_"))}" => secret
   }
 
+  outbox_dispatch_values = [
+    trimspace(coalesce(var.outbox_dispatch_url, "")),
+    trimspace(coalesce(var.outbox_dispatch_secret, "")),
+    trimspace(coalesce(var.outbox_dispatch_timeout_ms, "")),
+  ]
+  outbox_dispatch_empty      = alltrue([for value in local.outbox_dispatch_values : value == ""])
+  outbox_dispatch_configured = alltrue([for value in local.outbox_dispatch_values : value != ""])
+
   app_settings = merge(
     {
       APP_URL                           = var.app_url
@@ -36,11 +44,11 @@ locals {
     var.applicationinsights_connection_string == null ? {} : {
       APPLICATIONINSIGHTS_CONNECTION_STRING = var.applicationinsights_connection_string
     },
-    var.outbox_dispatch_url == null ? {} : {
-      OUTBOX_DISPATCH_URL        = var.outbox_dispatch_url
-      OUTBOX_DISPATCH_SECRET     = var.outbox_dispatch_secret
-      OUTBOX_DISPATCH_TIMEOUT_MS = tostring(var.outbox_dispatch_timeout_ms)
-    },
+    local.outbox_dispatch_configured ? {
+      OUTBOX_DISPATCH_URL        = trimspace(coalesce(var.outbox_dispatch_url, ""))
+      OUTBOX_DISPATCH_SECRET     = coalesce(var.outbox_dispatch_secret, "")
+      OUTBOX_DISPATCH_TIMEOUT_MS = trimspace(coalesce(var.outbox_dispatch_timeout_ms, ""))
+    } : {},
   )
 }
 
@@ -120,4 +128,11 @@ resource "azurerm_static_web_app" "reward_router" {
   sku_size            = "Free"
   tags                = var.tags
   app_settings        = local.app_settings
+
+  lifecycle {
+    precondition {
+      condition     = local.outbox_dispatch_empty || local.outbox_dispatch_configured
+      error_message = "OUTBOX_DISPATCH_URL, OUTBOX_DISPATCH_SECRET, and OUTBOX_DISPATCH_TIMEOUT_MS must be supplied together."
+    }
+  }
 }

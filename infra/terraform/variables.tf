@@ -198,7 +198,7 @@ variable "outbox_dispatch_secret" {
 }
 
 variable "outbox_dispatch_timeout_ms" {
-  type        = number
+  type        = string
   default     = null
   description = "Optional timeout for transactional outbox endpoint requests."
 }
