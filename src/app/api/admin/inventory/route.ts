@@ -3,7 +3,7 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import { type AddGiftCardItemInput, addGiftCardInventoryBatch, getInventorySummary } from "@/lib/gift-card-service";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { parsePaise } from "@/lib/money";
-import { readRequestBody } from "@/lib/request-body";
+import { parseJsonBody, readRequestBody } from "@/lib/request-body";
 import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
 export async function GET() {
@@ -34,12 +34,13 @@ export async function POST(request: Request) {
     assertSameOrigin(request);
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
 
-    const body = JSON.parse(raw) as { items?: unknown[] };
+    const body = parseJsonBody<{ items?: unknown[] }>(raw);
     if (!Array.isArray(body.items) || body.items.length === 0) {
       return Response.json({ error: "INVALID_ITEMS" }, { status: 400 });
     }
 
     const items: AddGiftCardItemInput[] = body.items.map((i) => {
+      if (!i || typeof i !== "object") throw new Error("INVALID_ITEM");
       const item = i as Record<string, unknown>;
       const denominationPaise = parsePaise(item.denominationPaise, "INVALID_DENOMINATION");
       if (typeof item.issuer !== "string" || !item.issuer) throw new Error("INVALID_ISSUER");

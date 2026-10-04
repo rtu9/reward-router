@@ -1,3 +1,4 @@
+import { AdminConsole } from "@/components/admin-console";
 import { requirePrincipal } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -12,10 +13,7 @@ export default async function AdminPage() {
         Signed in as {principal.email}. Store activation, affiliate settlement reconciliation, and reward inventory
         operations are restricted to administrators.
       </p>
-      <div className="alert mt-8">
-        No merchant or reward inventory is created automatically. Configure only verified production records through
-        audited administration operations.
-      </div>
+      <AdminConsole />
     </main>
   );
 }

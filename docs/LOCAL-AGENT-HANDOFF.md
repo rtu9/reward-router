@@ -73,10 +73,11 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 | `attribution_claims` | Click-to-order attribution (unique per network+externalOrderKey+componentKey) |
 | `merchant_orders` | Merchant orders derived from affiliate events |
 | `conversion_components` | Line-item components with commission/reward paise |
-| `settlement_evidence` | Append-only network settlement records |
+| `settlement_evidence` | Append-only network settlement records with immutable external order/component mapping |
 | `reward_ledger_entries` | Append-only double-entry ledger (idempotency key unique) |
+| `transaction_events` | Ordered append-only lifecycle journal for clicks, conversions, settlements, ledger entries, inventory, and redemptions |
 | `balance_projections` | Rebuildable balance summary per user (OCC via version field) |
-| `reconciliation_cases` | Flagged mismatches for operator review |
+| `reconciliation_cases` | Append-only flagged mismatches and non-credit missing-reward claims for operator review; opening events are journaled |
 | `gift_card_inventory` | AES-256-GCM encrypted gift card codes/PINs |
 | `redemptions` | Redemption requests (reserved to delivered lifecycle) |
 | `redemption_items` | Gift card to redemption join; unique on giftCardId (prevents reuse) |
@@ -92,7 +93,7 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 - Each enabled store has a positive `maxCashbackPaise` cap. The cap is snapshotted onto every click and limits the aggregate user reward across all conversion components for that tracked merchant order.
 - Minimum/maximum redemption: `MINIMUM_REDEMPTION_PAISE` / `MAXIMUM_REDEMPTION_PAISE`.
 - Initial redemption issuer: `REWARD_ISSUER=Amazon`. Inventory, availability, and delivery reject other issuers until an explicit product expansion.
-- Financial evidence is append-only. Balance projections are rebuildable from ledger deltas.
+- Financial evidence and lifecycle transitions are append-only. `transaction_events` is ordered by its database-generated sequence; balance projections are rebuildable from ledger deltas and redemption/inventory projections are replayable from lifecycle events.
 - Post-redemption reversals: redeemable debited first; remainder creates explicit debt.
 - Unmatched, ambiguous, or unauthenticated affiliate events do NOT change any balance.
 
@@ -207,6 +208,7 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 | `CI` | Test only | Enables ephemeral Compose database preparation. |
 | `CI_SQL_MASTER_URL` | Test only | Ephemeral Compose SQL master connection used to create the test database. |
 | `CI_SQL_SERVER_HOST` | Test only | Expected SQL host for the test database preparation guard. |
+| `CI_SQL_SERVER_PORT` | Test only | Expected SQL port for the test database preparation guard; Compose uses SQL Server's internal port. |
 
 ---
 
@@ -219,7 +221,7 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 | Azure SQL | Provisioned by `azurerm_mssql_server`/`azurerm_mssql_database`; connected via `DATABASE_URL` |
 | Floci-az | Optional local ARM/Terraform compatibility module under `infra/terraform/floci`; Static Web Apps is not claimed as emulated |
 | App Insights | Terraform-managed names and workspace supplied by operator configuration |
-| Branch | `production-hardening-auth-rbac` (tracked by SWA deploy workflow) |
+| Branch | `master` (tracked by the SWA deploy workflow) |
 
 ---
 
@@ -251,4 +253,4 @@ GitHub Actions workflows: `ci.yml`, `deploy.yml`, `codeql.yml`, `outbox-relay.ym
 
 Local and CI runtime checks use `compose.yaml`, which starts Floci Azure, SQL Server 2022, and the production-built app container. The app container prepares the ephemeral database, applies Drizzle migrations, and serves on the configured app port. Playwright receives `REWARD_ROUTER_BASE_URL` and never starts a standalone Next.js process. Terraform does not replace this runtime parity path.
 
-The Compose file requires operator-provided values for SQL, BetterAuth, Microsoft OAuth, encryption, URL, pool, fee, and port settings. It contains no runtime secrets or dummy business records.
+The Compose file requires operator-provided values for SQL, BetterAuth, Microsoft OAuth, encryption, URL, pool, fee, and port settings. `MSSQL_PORT`, `FLOCI_AZ_PORT`, and `APP_PORT` may be remapped on the host without changing the internal service ports. It contains no runtime secrets or dummy business records.

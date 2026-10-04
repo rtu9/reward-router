@@ -6,7 +6,7 @@ import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { parsePaise } from "@/lib/money";
 import { createStoreRepository } from "@/lib/repository";
 import type { StoreRecord } from "@/lib/repository/types";
-import { readRequestBody } from "@/lib/request-body";
+import { parseJsonBody, readRequestBody } from "@/lib/request-body";
 import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -15,6 +15,9 @@ const parameterPattern = /^[A-Za-z0-9_.-]{1,64}$/;
 function validateStore(value: unknown): StoreRecord {
   if (!value || typeof value !== "object") throw new Error("INVALID_STORE");
   const input = value as Record<string, unknown>;
+  if (input.id !== undefined && (typeof input.id !== "string" || input.id.length === 0 || input.id.length > 64)) {
+    throw new Error("INVALID_STORE_ID");
+  }
   if (typeof input.slug !== "string" || !slugPattern.test(input.slug)) throw new Error("INVALID_STORE_SLUG");
   if (typeof input.name !== "string" || input.name.trim().length < 2 || input.name.length > 120)
     throw new Error("INVALID_STORE_NAME");
@@ -46,7 +49,7 @@ function validateStore(value: unknown): StoreRecord {
     throw new Error("INVALID_DESTINATION_URL");
   const now = new Date().toISOString();
   return {
-    id: typeof input.id === "string" && input.id.length > 0 ? input.id : randomUUID(),
+    id: typeof input.id === "string" ? input.id : randomUUID(),
     slug: input.slug,
     name: input.name.trim(),
     destinationUrl: destination.toString(),
@@ -78,7 +81,7 @@ export async function POST(request: Request) {
     await requirePrincipal("admin");
     assertSameOrigin(request);
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
-    const store = validateStore(JSON.parse(raw) as unknown);
+    const store = validateStore(parseJsonBody<unknown>(raw));
     return Response.json(await createStoreRepository().upsertStore(store), { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";

@@ -16,26 +16,26 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       APP_PORT: "3108"
       APP_URL: "http://127.0.0.1:3108"
-      BETTER_AUTH_DB_POOL_MAX: ${{ vars.BETTER_AUTH_DB_POOL_MAX }}
-      BETTER_AUTH_DB_POOL_MIN: ${{ vars.BETTER_AUTH_DB_POOL_MIN }}
+      # These are disposable CI-only runtime settings. Production values remain operator-managed.
+      BETTER_AUTH_DB_POOL_MAX: "5"
+      BETTER_AUTH_DB_POOL_MIN: "0"
       CI_SQL_SERVER_HOST: "127.0.0.1"
-      DEFAULT_PLATFORM_FEE_BPS: ${{ vars.DEFAULT_PLATFORM_FEE_BPS }}
-      AFFILIATE_WEBHOOK_MAX_AGE_SECONDS: ${{ vars.AFFILIATE_WEBHOOK_MAX_AGE_SECONDS }}
-      MINIMUM_REDEMPTION_PAISE: ${{ vars.MINIMUM_REDEMPTION_PAISE }}
-      MAXIMUM_REDEMPTION_PAISE: ${{ vars.MAXIMUM_REDEMPTION_PAISE }}
-      RECONCILIATION_BATCH_SIZE: ${{ vars.RECONCILIATION_BATCH_SIZE }}
-      ACCOUNT_HISTORY_LIMIT: ${{ vars.ACCOUNT_HISTORY_LIMIT }}
-      MAX_REQUEST_BODY_BYTES: ${{ vars.MAX_REQUEST_BODY_BYTES }}
-      RELAY_BATCH_SIZE: ${{ vars.RELAY_BATCH_SIZE }}
-      OUTBOX_LEASE_DURATION_SECONDS: ${{ vars.OUTBOX_LEASE_DURATION_SECONDS }}
-      OUTBOX_MAX_ATTEMPTS: ${{ vars.OUTBOX_MAX_ATTEMPTS }}
-      OUTBOX_BACKOFF_MULTIPLIER_SECONDS: ${{ vars.OUTBOX_BACKOFF_MULTIPLIER_SECONDS }}
-      MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
-      MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
-      MICROSOFT_TENANT_ID: ${{ secrets.MICROSOFT_TENANT_ID }}
+      CI_SQL_SERVER_PORT: "1433"
+      FLOCI_AZ_PORT: "4577"
+      DEFAULT_PLATFORM_FEE_BPS: "0"
+      AFFILIATE_WEBHOOK_MAX_AGE_SECONDS: "300"
+      MINIMUM_REDEMPTION_PAISE: "7500"
+      MAXIMUM_REDEMPTION_PAISE: "1000000"
+      RECONCILIATION_BATCH_SIZE: "100"
+      ACCOUNT_HISTORY_LIMIT: "100"
+      MAX_REQUEST_BODY_BYTES: "256000"
+      RELAY_BATCH_SIZE: "50"
+      OUTBOX_LEASE_DURATION_SECONDS: "30"
+      OUTBOX_MAX_ATTEMPTS: "5"
+      OUTBOX_BACKOFF_MULTIPLIER_SECONDS: "5"
       MSSQL_PORT: "1433"
       REWARD_ROUTER_BASE_URL: "http://127.0.0.1:3108"
-      REWARD_ISSUER: ${{ vars.REWARD_ISSUER }}
+      REWARD_ISSUER: "Amazon"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,6 +54,8 @@ jobs:
             echo "MSSQL_SA_PASSWORD=$db_password"
             echo "BETTER_AUTH_SECRET=$auth_secret"
             echo "GIFT_CARD_ENCRYPTION_KEY=$gift_card_key"
+            echo "MICROSOFT_CLIENT_ID=ci-$(openssl rand -hex 16)"
+            echo "MICROSOFT_CLIENT_SECRET=ci-$(openssl rand -hex 32)"
             echo "DATABASE_URL=Server=127.0.0.1,1433;Database=reward_router_ci;User Id=sa;Password=$db_password;Encrypt=true;TrustServerCertificate=true"
             echo "CI_SQL_MASTER_URL=Server=127.0.0.1,1433;Database=master;User Id=sa;Password=$db_password;Encrypt=true;TrustServerCertificate=true"
           } >> "$GITHUB_ENV"

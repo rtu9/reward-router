@@ -11,6 +11,7 @@ concurrency:
 
 jobs:
   relay:
+    if: ${{ vars.OUTBOX_DISPATCH_ENABLED == 'true' }}
     name: Poll & Relay Transactional Outbox
     runs-on: ubuntu-latest
     timeout-minutes: 10

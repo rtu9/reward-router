@@ -3,8 +3,13 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { parsePaise } from "@/lib/money";
 import { ingestSettlementBatch, listReconciliationCases, type SettlementRecord } from "@/lib/reconciliation-service";
-import { readRequestBody } from "@/lib/request-body";
+import { parseJsonBody, readRequestBody } from "@/lib/request-body";
 import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
+
+function requiredText(value: unknown, maxLength: number, code: string) {
+  if (typeof value !== "string" || value.length === 0 || value.length > maxLength) throw new Error(code);
+  return value;
+}
 
 export async function GET() {
   try {
@@ -18,6 +23,10 @@ export async function GET() {
           network: c.network,
           reason: c.reason,
           status: c.status,
+          storeId: c.storeId,
+          externalOrderId: c.externalOrderId,
+          requestedAmountPaise: c.requestedAmountPaise?.toString(),
+          occurredAt: c.occurredAt?.toISOString(),
           evidenceHash: c.evidenceHash,
           createdAt: c.createdAt.toISOString(),
           updatedAt: c.updatedAt.toISOString(),
@@ -38,7 +47,7 @@ export async function POST(request: Request) {
     assertSameOrigin(request);
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
 
-    const body = JSON.parse(raw) as { network?: unknown; records?: unknown[] };
+    const body = parseJsonBody<{ network?: unknown; records?: unknown[] }>(raw);
     if (typeof body.network !== "string" || !body.network) {
       return Response.json({ error: "INVALID_NETWORK" }, { status: 400 });
     }
@@ -47,27 +56,25 @@ export async function POST(request: Request) {
     }
 
     const records: SettlementRecord[] = body.records.map((r) => {
+      if (!r || typeof r !== "object") throw new Error("INVALID_SETTLEMENT_RECORD");
       const rec = r as Record<string, unknown>;
-      if (
-        typeof rec.settlementId !== "string" ||
-        !rec.settlementId ||
-        typeof rec.externalOrderId !== "string" ||
-        !rec.externalOrderId ||
-        typeof rec.amountPaise !== "string" ||
-        typeof rec.settledAt !== "string" ||
-        !rec.settledAt
-      ) {
-        throw new Error("INVALID_SETTLEMENT_RECORD");
-      }
-      if (!Number.isFinite(Date.parse(rec.settledAt))) throw new Error("INVALID_SETTLED_AT");
+      const settlementId = requiredText(rec.settlementId, 200, "INVALID_SETTLEMENT_ID");
+      const externalOrderId = requiredText(rec.externalOrderId, 200, "INVALID_EXTERNAL_ORDER_ID");
+      const externalComponentId =
+        rec.externalComponentId === undefined || rec.externalComponentId === null
+          ? undefined
+          : requiredText(rec.externalComponentId, 200, "INVALID_EXTERNAL_COMPONENT_ID");
+      const settledAt = requiredText(rec.settledAt, 64, "INVALID_SETTLED_AT");
+      if (!Number.isFinite(Date.parse(settledAt))) throw new Error("INVALID_SETTLED_AT");
+      if (typeof rec.amountPaise !== "string") throw new Error("INVALID_SETTLEMENT_AMOUNT");
       const amountPaise = parsePaise(rec.amountPaise, "INVALID_SETTLEMENT_AMOUNT");
       if (amountPaise <= 0n) throw new Error("INVALID_SETTLEMENT_AMOUNT");
       return {
-        settlementId: rec.settlementId,
-        externalOrderId: rec.externalOrderId,
-        externalComponentId: rec.externalComponentId ? String(rec.externalComponentId) : undefined,
+        settlementId,
+        externalOrderId,
+        externalComponentId,
         amountPaise,
-        settledAt: rec.settledAt,
+        settledAt,
       };
     });
 

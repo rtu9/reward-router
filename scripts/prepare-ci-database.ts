@@ -6,8 +6,11 @@ const masterUrl = process.env.CI_SQL_MASTER_URL;
 if (!masterUrl) throw new Error("MISSING_CI_SQL_MASTER_URL");
 const sqlServerHost = process.env.CI_SQL_SERVER_HOST;
 if (!sqlServerHost) throw new Error("MISSING_CI_SQL_SERVER_HOST");
+const sqlServerPort = process.env.CI_SQL_SERVER_PORT;
+if (!sqlServerPort) throw new Error("MISSING_CI_SQL_SERVER_PORT");
 const escapedHost = sqlServerHost.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-if (!new RegExp(`Server=${escapedHost}(,1433)?;`, "i").test(masterUrl))
+const escapedPort = sqlServerPort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+if (!new RegExp(`Server=${escapedHost},${escapedPort};`, "i").test(masterUrl))
   throw new Error("CI_DATABASE_MUST_BE_LOCAL_SQL_SERVER");
 
 let pool: ConnectionPool | undefined;

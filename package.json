@@ -28,6 +28,7 @@
     "db:check": "drizzle-kit check",
     "db:prepare:ci": "tsx scripts/prepare-ci-database.ts",
     "db:migrate": "drizzle-kit migrate",
+    "deploy:check": "tsx scripts/validate-deploy-config.ts",
     "env:check": "tsx scripts/validate-env.ts",
     "env:check:production": "NODE_ENV=production tsx scripts/validate-env.ts",
     "admin:grant": "tsx scripts/grant-admin.ts"

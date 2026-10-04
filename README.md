@@ -19,11 +19,15 @@ docker compose up --build --wait
 REWARD_ROUTER_BASE_URL="$APP_URL" npm run test:e2e
 ```
 
+`MSSQL_PORT`, `FLOCI_AZ_PORT`, and `APP_PORT` are host-port settings; set alternate values if another local container already owns the defaults. The Compose services still communicate on their fixed internal SQL, Floci, and application ports.
+
 Stop the environment with `docker compose down --volumes`. Do not start a separate Next.js, SQL Server, or SWA process. Run the local push gates directly with `npm run check`, `npm run typecheck`, `npm test`, and `npm run build`.
 
 Store caps are configured per verified platform through the admin store API. The homepage and store catalog read those live caps from SQL, and each tracked click snapshots its cap across all conversion components for that order. Amazon is the only initial gift-card issuer; adding another issuer later is an explicit configuration and product change.
 
 Affiliate provider mapping and the signed event contract are in `docs/AFFILIATE-INTEGRATION.md`. The remaining external setup is merchant/network affiliation, provider credentials, approved tracking links, and real Amazon inventory.
+
+The operator setup sequence, GitHub/Terraform configuration names, payout-account boundary, and the items that cannot be automated are in `docs/OPERATOR-ONBOARDING.md`.
 
 ## Documentation
 Start at `docs/START-HERE.md`. Production evidence belongs in `docs/VALIDATION.md`.

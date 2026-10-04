@@ -2,7 +2,7 @@ services:
   floci-az:
     image: floci/floci-az:0.13.0
     ports:
-      - "4577:4577"
+      - "${FLOCI_AZ_PORT:?FLOCI_AZ_PORT must be set}:4577"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
@@ -47,6 +47,7 @@ services:
       CI: "true"
       CI_SQL_MASTER_URL: "Server=reward-router-sql,1433;Database=master;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=true;TrustServerCertificate=true"
       CI_SQL_SERVER_HOST: reward-router-sql
+      CI_SQL_SERVER_PORT: "1433"
       DATABASE_URL: "Server=reward-router-sql,1433;Database=reward_router_ci;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=true;TrustServerCertificate=true"
       DEFAULT_PLATFORM_FEE_BPS: "${DEFAULT_PLATFORM_FEE_BPS:?DEFAULT_PLATFORM_FEE_BPS must be set}"
       AFFILIATE_WEBHOOK_MAX_AGE_SECONDS: "${AFFILIATE_WEBHOOK_MAX_AGE_SECONDS:?AFFILIATE_WEBHOOK_MAX_AGE_SECONDS must be set}"
