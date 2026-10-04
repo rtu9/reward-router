@@ -45,7 +45,7 @@ test.describe("authenticated user", () => {
     const pageResponse = await page.goto("/admin");
     expect(pageResponse?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Operations" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Access forbidden" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You do not have permission to open this page." })).toBeVisible();
   });
 });
 
@@ -58,7 +58,7 @@ test.describe("database-backed admin", () => {
     await expect(identity.json()).resolves.toMatchObject({ roles: ["authenticated", "admin"] });
 
     await page.goto("/admin");
-    await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Operations", exact: true })).toBeVisible();
     await expect(page.getByText(/Signed in as e2e-admin-/)).toBeVisible();
 
     const stores = await context.request.get("/api/admin/stores");

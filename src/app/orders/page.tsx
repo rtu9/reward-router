@@ -1,12 +1,17 @@
+import { MissingRewardForm } from "@/components/missing-reward-form";
 import { getAccountSnapshot } from "@/lib/account-service";
 import { requirePrincipal } from "@/lib/auth";
 import { formatInrBigInt } from "@/lib/money";
+import { createStoreRepository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
 
 export default async function OrdersPage() {
   const principal = await requirePrincipal();
-  const { orders } = await getAccountSnapshot(principal);
+  const [{ orders }, stores] = await Promise.all([
+    getAccountSnapshot(principal),
+    createStoreRepository().listAllStores(),
+  ]);
   return (
     <main>
       <p className="text-sm font-medium uppercase tracking-wide text-primary">Account</p>
@@ -43,6 +48,7 @@ export default async function OrdersPage() {
           </table>
         </div>
       )}
+      <MissingRewardForm stores={stores.map((store) => ({ slug: store.slug, name: store.name }))} />
     </main>
   );
 }

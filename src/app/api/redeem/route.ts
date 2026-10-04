@@ -1,15 +1,35 @@
 import { requirePrincipal } from "@/lib/auth";
 import { getRuntimeConfig } from "@/lib/config/runtime";
-import { listUserRedemptions, type RedeemGiftCardInput, redeemGiftCard } from "@/lib/gift-card-service";
+import {
+  getDeliveredGiftCard,
+  listUserRedemptions,
+  type RedeemGiftCardInput,
+  redeemGiftCard,
+} from "@/lib/gift-card-service";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { listAvailableGiftCardInventory } from "@/lib/inventory-service";
 import { parsePaise } from "@/lib/money";
-import { readRequestBody } from "@/lib/request-body";
+import { parseJsonBody, readRequestBody } from "@/lib/request-body";
 import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const principal = await requirePrincipal("authenticated");
+    const redemptionId = new URL(request.url).searchParams.get("redemptionId");
+    if (redemptionId) {
+      const delivered = await getDeliveredGiftCard(principal, redemptionId);
+      return Response.json(
+        {
+          redemptionId: delivered.redemptionId,
+          issuer: delivered.issuer,
+          denominationPaise: delivered.denominationPaise.toString(),
+          code: delivered.code,
+          pin: delivered.pin,
+          deliveredAt: delivered.deliveredAt,
+        },
+        { headers: { "cache-control": "no-store" } },
+      );
+    }
     const available = await listAvailableGiftCardInventory();
     const history = await listUserRedemptions(principal);
 
@@ -32,7 +52,14 @@ export async function GET() {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
-    const status = message === "AUTHENTICATION_REQUIRED" ? 401 : 500;
+    const status =
+      message === "AUTHENTICATION_REQUIRED"
+        ? 401
+        : message === "REDEMPTION_NOT_FOUND"
+          ? 404
+          : message.startsWith("INVALID_")
+            ? 400
+            : 500;
     return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }
@@ -42,7 +69,7 @@ export async function POST(request: Request) {
     const principal = await requirePrincipal("authenticated");
     assertSameOrigin(request);
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
-    const body = JSON.parse(raw) as Record<string, unknown>;
+    const body = parseJsonBody<Record<string, unknown>>(raw);
 
     if (typeof body.issuer !== "string" || !body.issuer) {
       return Response.json({ error: "INVALID_ISSUER" }, { status: 400 });
@@ -56,6 +83,7 @@ export async function POST(request: Request) {
     const input: RedeemGiftCardInput = {
       issuer: body.issuer,
       denominationPaise,
+      idempotencyKey: request.headers.get("idempotency-key") ?? "",
     };
 
     const delivered = await redeemGiftCard(principal, input);
@@ -82,11 +110,17 @@ export async function POST(request: Request) {
           : message === "INSUFFICIENT_REDEEMABLE_BALANCE" ||
               message === "INVALID_REDEMPTION_RANGE" ||
               message === "UNSUPPORTED_REWARD_ISSUER" ||
+              message === "INVALID_IDEMPOTENCY_KEY" ||
+              message === "REDEMPTION_IDEMPOTENCY_COLLISION" ||
               message.startsWith("INVALID_")
             ? 400
             : message === "NO_INVENTORY_AVAILABLE"
               ? 404
-              : 500;
+              : message === "REDEMPTION_NOT_FOUND"
+                ? 404
+                : message === "REDEMPTION_IN_PROGRESS"
+                  ? 409
+                  : 500;
 
     return Response.json({ ok: false, error: sanitizeErrorMessage(error, "REDEMPTION_FAILED") }, { status });
   }

@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { hasApplicationRole } from "@/lib/account-service";
 import { auth } from "@/lib/auth-server";
 
-const AUTHENTICATED_PREFIXES = ["/dashboard", "/orders", "/redeem", "/api/me", "/api/redeem"];
+const AUTHENTICATED_PREFIXES = ["/dashboard", "/orders", "/redeem", "/api/me", "/api/redeem", "/api/missing-reward"];
 const ADMIN_PREFIXES = ["/admin", "/api/admin"];
 
 function requiresPrefix(pathname: string, prefixes: string[]) {
@@ -39,6 +39,7 @@ export const config = {
     "/redeem/:path*",
     "/api/me",
     "/api/redeem/:path*",
+    "/api/missing-reward",
     "/admin/:path*",
     "/api/admin/:path*",
   ],

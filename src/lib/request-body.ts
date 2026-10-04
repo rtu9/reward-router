@@ -28,3 +28,11 @@ export async function readRequestBody(request: Request, maxBytes: number) {
 
   return new TextDecoder().decode(Buffer.concat(chunks));
 }
+
+export function parseJsonBody<T>(raw: string): T {
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    throw new Error("INVALID_JSON");
+  }
+}

@@ -14,6 +14,8 @@ The supported journey is:
 6. Returns and reversals create ledger deltas or reversal debt; they never silently disappear.
 7. The user redeems redeemable balance against encrypted, on-hand gift-card inventory. Amazon is the only configured initial issuer.
 
+Users can submit missing-reward evidence from the orders page. A claim records the user-supplied store, order reference, date, and amount as an unresolved reconciliation case and an append-only journal event. It never creates a reward; only authenticated provider evidence can do that.
+
 This follows the useful parts of the CashKaro model: the user visits the store through the reward link, the transaction remains pending until the retailer/network confirms it, and withdrawal is available only after the reward is confirmed. RewardRouter keeps the provider settlement evidence and exact commission as the authority rather than treating an advertised cashback rate as a guarantee. See [CashKaro stores](https://cashkaro.com/stores) and [CashKaro terms](https://cashkaro.com/terms-conditions) for the referenced consumer flow and confirmation caveats.
 
 ## Signed webhook

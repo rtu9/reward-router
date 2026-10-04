@@ -1,5 +1,7 @@
+import { RedeemPanel } from "@/components/redeem-panel";
 import { ensurePrincipalAccount } from "@/lib/account-service";
 import { requirePrincipal } from "@/lib/auth";
+import { listUserRedemptions } from "@/lib/gift-card-service";
 import { listAvailableGiftCardInventory } from "@/lib/inventory-service";
 import { formatInrBigInt } from "@/lib/money";
 
@@ -9,6 +11,7 @@ export default async function RedeemPage() {
   const principal = await requirePrincipal();
   const { balance } = await ensurePrincipalAccount(principal);
   const inventory = await listAvailableGiftCardInventory();
+  const redemptions = await listUserRedemptions(principal);
   return (
     <main>
       <p className="text-sm font-medium uppercase tracking-wide text-primary">Rewards</p>
@@ -17,30 +20,19 @@ export default async function RedeemPage() {
         <div className="stat-title">Redeemable balance</div>
         <div className="stat-value text-primary">{formatInrBigInt(balance.redeemablePaise)}</div>
       </div>
-      {inventory.length === 0 ? (
-        <div className="alert mt-6">No issuer-backed gift-card inventory is currently available.</div>
-      ) : (
-        <div className="mt-8 overflow-x-auto">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Issuer</th>
-                <th>Denomination</th>
-                <th>Available</th>
-              </tr>
-            </thead>
-            <tbody>
-              {inventory.map((item) => (
-                <tr key={`${item.issuer}:${item.denominationPaise}`}>
-                  <td>{item.issuer}</td>
-                  <td>{formatInrBigInt(item.denominationPaise)}</td>
-                  <td>{item.available}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <RedeemPanel
+        inventory={inventory.map((item) => ({
+          issuer: item.issuer,
+          denominationPaise: item.denominationPaise.toString(),
+          availableCount: item.available,
+        }))}
+        redemptions={redemptions.map((item) => ({
+          id: item.id,
+          amountPaise: item.amountPaise.toString(),
+          status: item.status,
+          requestedAt: item.requestedAt.toISOString(),
+        }))}
+      />
     </main>
   );
 }
