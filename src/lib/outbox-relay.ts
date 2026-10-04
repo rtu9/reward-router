@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, lte, or } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, lte, or, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { outboxMessages } from "@/db/schema";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
@@ -35,6 +35,7 @@ export async function leaseOutboxBatch(options: LeaseOptions): Promise<OutboxRow
   const lockedUntil = new Date(now.getTime() + options.leaseDurationSeconds * 1000);
 
   return db.transaction(async (tx) => {
+    await tx.execute(sql.raw("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"));
     // Select candidates eligible for lease
     const conditions = [
       lte(outboxMessages.availableAt, now),

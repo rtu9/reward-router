@@ -18,11 +18,17 @@ import {
   rewardLedgerEntries,
   settlementEvidence,
   stores,
+  transactionEvents,
 } from "@/db/schema";
 import { ingestAffiliateEvent } from "@/lib/attribution-service";
 import type { AppPrincipal } from "@/lib/auth";
 import { createTrackedDestination } from "@/lib/click-service";
-import { addGiftCardInventoryBatch, getInventorySummary, redeemGiftCard } from "@/lib/gift-card-service";
+import {
+  addGiftCardInventoryBatch,
+  getDeliveredGiftCard,
+  getInventorySummary,
+  redeemGiftCard,
+} from "@/lib/gift-card-service";
 import { ingestSettlementBatch } from "@/lib/reconciliation-service";
 import type { StoreRecord } from "@/lib/repository/types";
 
@@ -32,7 +38,7 @@ process.env.GIFT_CARD_ENCRYPTION_KEY ??= encryptionKey;
 process.env.REWARD_ISSUER ??= "Amazon";
 process.env.AFFILIATE_WEBHOOK_MAX_AGE_SECONDS ??= "300";
 process.env.DEFAULT_PLATFORM_FEE_BPS ??= "0";
-process.env.MINIMUM_REDEMPTION_PAISE ??= "10000";
+process.env.MINIMUM_REDEMPTION_PAISE ??= "7500";
 process.env.MAXIMUM_REDEMPTION_PAISE ??= "1000000";
 process.env.RECONCILIATION_BATCH_SIZE ??= "100";
 process.env.ACCOUNT_HISTORY_LIMIT ??= "100";
@@ -225,6 +231,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
       const redeemed = await redeemGiftCard(principal, {
         issuer: "Amazon",
         denominationPaise: 7_500n,
+        idempotencyKey: `redeem-${unique}-1`,
       });
 
       expect(redeemed.issuer).toBe("Amazon");
@@ -232,15 +239,62 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
       expect(redeemed.code).toBe(giftSecret);
       expect(redeemed.pin).toBe(pinSecret);
 
+      const replayedRedemption = await redeemGiftCard(principal, {
+        issuer: "Amazon",
+        denominationPaise: 7_500n,
+        idempotencyKey: `redeem-${unique}-1`,
+      });
+      expect(replayedRedemption.redemptionId).toBe(redeemed.redemptionId);
+      expect(replayedRedemption.code).toBe(giftSecret);
+
+      const recovered = await getDeliveredGiftCard(principal, redeemed.redemptionId);
+      expect(recovered.code).toBe(giftSecret);
+      expect(recovered.pin).toBe(pinSecret);
+
+      const journalRows = await db
+        .select({ eventType: transactionEvents.eventType })
+        .from(transactionEvents)
+        .where(inArray(transactionEvents.userId, [userId]));
+      expect(journalRows.map((row) => row.eventType)).toEqual(
+        expect.arrayContaining([
+          "AFFILIATE_EVENT_ACCEPTED",
+          "CONVERSION_APPLIED",
+          "SETTLEMENT_APPLIED",
+          "LEDGER_ENTRY_APPLIED",
+          "REDEMPTION_RESERVED",
+          "REDEMPTION_DELIVERED",
+        ]),
+      );
+
       // 10. Attempt second redemption with no inventory left -> NO_INVENTORY_AVAILABLE
       await expect(
         redeemGiftCard(principal, {
           issuer: "Amazon",
           denominationPaise: 7_500n,
+          idempotencyKey: `redeem-${unique}-2`,
         }),
       ).rejects.toThrow();
     } finally {
       try {
+        const redemptionIds = (
+          await db
+            .select({ id: redemptions.id })
+            .from(redemptions)
+            .where(inArray(redemptions.userId, [userId, otherUser]))
+        ).map((row) => row.id);
+        const giftCardIds =
+          redemptionIds.length === 0
+            ? []
+            : (
+                await db
+                  .select({ giftCardId: redemptionItems.giftCardId })
+                  .from(redemptionItems)
+                  .where(inArray(redemptionItems.redemptionId, redemptionIds))
+              ).map((row) => row.giftCardId);
+        await db.delete(transactionEvents).where(inArray(transactionEvents.userId, [userId, otherUser]));
+        if (giftCardIds.length > 0) {
+          await db.delete(transactionEvents).where(inArray(transactionEvents.aggregateId, giftCardIds));
+        }
         await db.delete(redemptionItems);
         await db.delete(redemptions).where(inArray(redemptions.userId, [userId, otherUser]));
         await db.delete(giftCardInventory).where(eq(giftCardInventory.issuer, "Amazon"));

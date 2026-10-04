@@ -5,46 +5,61 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import type { AffiliateStatus } from "@/lib/domain";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { parsePaise } from "@/lib/money";
-import { readRequestBody } from "@/lib/request-body";
+import { parseJsonBody, readRequestBody } from "@/lib/request-body";
+
+function requiredText(value: unknown, maxLength: number, code: string) {
+  if (typeof value !== "string" || value.length === 0 || value.length > maxLength) throw new Error(code);
+  return value;
+}
+
+function optionalText(value: unknown, maxLength: number, code: string) {
+  if (value === undefined || value === null) return undefined;
+  return requiredText(value, maxLength, code);
+}
 
 function validateInput(raw: unknown): AffiliateEventInput {
   if (!raw || typeof raw !== "object") throw new Error("INVALID_PAYLOAD");
   const data = raw as Record<string, unknown>;
 
-  if (typeof data.eventId !== "string" || !data.eventId) throw new Error("INVALID_EVENT_ID");
+  const eventId = requiredText(data.eventId, 200, "INVALID_EVENT_ID");
   if (typeof data.network !== "string" || !data.network) throw new Error("INVALID_NETWORK");
   const network = normalizeAffiliateNetwork(data.network);
-  if (typeof data.trackingToken !== "string" || !data.trackingToken) throw new Error("INVALID_TRACKING_TOKEN");
-  if (typeof data.conversionId !== "string" || !data.conversionId) throw new Error("INVALID_CONVERSION_ID");
-  if (typeof data.merchantOrderId !== "string" || !data.merchantOrderId) throw new Error("INVALID_MERCHANT_ORDER_ID");
+  const trackingToken = requiredText(data.trackingToken, 128, "INVALID_TRACKING_TOKEN");
+  const conversionId = requiredText(data.conversionId, 200, "INVALID_CONVERSION_ID");
+  const merchantOrderId = requiredText(data.merchantOrderId, 200, "INVALID_MERCHANT_ORDER_ID");
 
   const validStatuses: AffiliateStatus[] = ["pending", "approved", "rejected", "settled"];
   if (!validStatuses.includes(data.status as AffiliateStatus)) {
     throw new Error("INVALID_STATUS");
   }
-  const settlementReference = typeof data.settlementReference === "string" ? data.settlementReference : undefined;
+  const settlementReference = optionalText(data.settlementReference, 200, "INVALID_SETTLEMENT_REFERENCE");
   if (data.status === "settled" && !settlementReference) throw new Error("INVALID_SETTLEMENT_REFERENCE");
 
   const salePaise = parsePaise(data.salePaise);
   const commissionPaise = parsePaise(data.commissionPaise);
 
-  if (typeof data.occurredAt !== "string" || !Number.isFinite(Date.parse(data.occurredAt))) {
+  const occurredAt = requiredText(data.occurredAt, 64, "INVALID_OCCURRED_AT");
+  if (!Number.isFinite(Date.parse(occurredAt))) {
     throw new Error("INVALID_OCCURRED_AT");
   }
+  const orderedAt = optionalText(data.orderedAt, 64, "INVALID_ORDERED_AT");
+  if (orderedAt && !Number.isFinite(Date.parse(orderedAt))) throw new Error("INVALID_ORDERED_AT");
+  const lineItemId = optionalText(data.lineItemId, 200, "INVALID_LINE_ITEM_ID");
+  const storeId = optionalText(data.storeId, 64, "INVALID_STORE_ID");
 
   return {
-    eventId: data.eventId,
+    eventId,
     network,
-    trackingToken: data.trackingToken,
-    conversionId: data.conversionId,
-    merchantOrderId: data.merchantOrderId,
-    lineItemId: typeof data.lineItemId === "string" ? data.lineItemId : undefined,
-    storeId: typeof data.storeId === "string" ? data.storeId : undefined,
+    trackingToken,
+    conversionId,
+    merchantOrderId,
+    lineItemId,
+    storeId,
     status: data.status as AffiliateStatus,
     salePaise,
     commissionPaise,
-    orderedAt: typeof data.orderedAt === "string" ? data.orderedAt : undefined,
-    occurredAt: data.occurredAt,
+    orderedAt,
+    occurredAt,
     settlementReference,
   };
 }
@@ -53,7 +68,7 @@ export async function POST(request: Request) {
   try {
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
 
-    const input = validateInput(JSON.parse(raw));
+    const input = validateInput(parseJsonBody<unknown>(raw));
     verifyAffiliateWebhook(request, raw, input.network);
     const result = await ingestAffiliateEvent(input);
 
@@ -83,9 +98,11 @@ export async function POST(request: Request) {
               ? 400
               : message === "UNMATCHED_CLICK"
                 ? 404
-                : message.endsWith("_COLLISION")
+                : message === "REJECTED_COMPONENT_REOPEN" || message === "LATE_NONSETTLED_AFTER_SETTLEMENT"
                   ? 409
-                  : 503;
+                  : message.endsWith("_COLLISION")
+                    ? 409
+                    : 503;
 
     return Response.json({ ok: false, error: sanitizeErrorMessage(error, "INGESTION_FAILED") }, { status });
   }

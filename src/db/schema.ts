@@ -241,6 +241,8 @@ export const settlementEvidence = mssqlTable(
     id: nvarchar({ length: 64 }).primaryKey(),
     network: nvarchar({ length: 80 }).notNull(),
     settlementId: nvarchar({ length: 200 }).notNull(),
+    externalOrderId: nvarchar({ length: 200 }),
+    externalComponentId: nvarchar({ length: 200 }),
     evidenceHash: char({ length: 64 }).notNull(),
     amountPaise: bigint({ mode: "bigint" }).notNull(),
     settledAt: datetime2({ mode: "date", precision: 3 }).notNull(),
@@ -249,6 +251,29 @@ export const settlementEvidence = mssqlTable(
   (t) => [
     uniqueIndex("settlement_evidence_network_settlement_uidx").on(t.network, t.settlementId),
     index("settlement_evidence_settled_idx").on(t.settledAt),
+  ],
+);
+
+export const transactionEvents = mssqlTable(
+  "transaction_events",
+  {
+    eventSequence: bigint({ mode: "bigint" }).identity(),
+    id: nvarchar({ length: 64 }).primaryKey(),
+    eventKey: nvarchar({ length: 400 }).notNull(),
+    aggregateType: nvarchar({ length: 48 }).notNull(),
+    aggregateId: nvarchar({ length: 128 }).notNull(),
+    eventType: nvarchar({ length: 64 }).notNull(),
+    userId: nvarchar({ length: 128 }).references(() => appUsers.id),
+    payloadHash: char({ length: 64 }).notNull(),
+    payload: nvarchar({ length: "max" }).notNull(),
+    occurredAt: datetime2({ mode: "date", precision: 3 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("transaction_events_key_uidx").on(t.eventKey),
+    uniqueIndex("transaction_events_sequence_uidx").on(t.eventSequence),
+    index("transaction_events_aggregate_idx").on(t.aggregateType, t.aggregateId, t.eventSequence),
+    index("transaction_events_user_idx").on(t.userId, t.eventSequence),
   ],
 );
 
@@ -297,14 +322,22 @@ export const reconciliationCases = mssqlTable(
   {
     id: nvarchar({ length: 64 }).primaryKey(),
     userId: nvarchar({ length: 128 }).references(() => appUsers.id),
+    storeId: nvarchar({ length: 64 }),
     network: nvarchar({ length: 80 }).notNull(),
     reason: nvarchar({ length: 80 }).notNull(),
     status: nvarchar({ length: 40 }).notNull(),
+    externalOrderId: nvarchar({ length: 200 }),
+    requestedAmountPaise: bigint({ mode: "bigint" }),
+    occurredAt: datetime2({ mode: "date", precision: 3 }),
     evidenceHash: char({ length: 64 }),
+    evidencePayload: nvarchar({ length: "max" }),
     createdAt: createdAt(),
     updatedAt: datetime2({ mode: "date", precision: 3 }).notNull(),
   },
-  (t) => [index("reconciliation_status_created_idx").on(t.status, t.createdAt)],
+  (t) => [
+    index("reconciliation_status_created_idx").on(t.status, t.createdAt),
+    index("reconciliation_user_created_idx").on(t.userId, t.createdAt),
+  ],
 );
 
 export const giftCardInventory = mssqlTable(
@@ -333,12 +366,14 @@ export const redemptions = mssqlTable(
     userId: nvarchar({ length: 128 })
       .notNull()
       .references(() => appUsers.id),
+    idempotencyKey: nvarchar({ length: 200 }).notNull(),
     amountPaise: bigint({ mode: "bigint" }).notNull(),
     status: nvarchar({ length: 40 }).notNull(),
     requestedAt: createdAt(),
     updatedAt: datetime2({ mode: "date", precision: 3 }).notNull(),
   },
   (t) => [
+    uniqueIndex("redemptions_user_idempotency_uidx").on(t.userId, t.idempotencyKey),
     index("redemptions_user_requested_idx").on(t.userId, t.requestedAt),
     index("redemptions_status_requested_idx").on(t.status, t.requestedAt),
   ],

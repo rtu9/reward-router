@@ -1,0 +1,3308 @@
+{
+  "version": "2",
+  "dialect": "mssql",
+  "id": "17bccd35-fb0a-4b0e-b275-a72d6a57bb1f",
+  "prevIds": [
+    "6acda540-91c0-41a2-a734-8f57a257471d"
+  ],
+  "ddl": [
+    {
+      "name": "affiliate_events",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "app_user_roles",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "app_users",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "attribution_claims",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "auth_accounts",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "auth_sessions",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "auth_users",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "auth_verifications",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "balance_projections",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "clicks",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "conversion_components",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "gift_card_inventory",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "merchant_orders",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "outbox_messages",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "reconciliation_cases",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "redemption_items",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "redemptions",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "reward_ledger_entries",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "settlement_evidence",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "stores",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "name": "transaction_events",
+      "entityType": "tables",
+      "schema": "dbo"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "affiliate_events"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "network",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "affiliate_events"
+    },
+    {
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "providerEventId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "affiliate_events"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "eventType",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "affiliate_events"
+    },
+    {
+      "type": "char(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "payloadHash",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "affiliate_events"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "occurredAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "affiliate_events"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "receivedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "affiliate_events"
+    },
+    {
+      "type": "nvarchar(max)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "normalizedBody",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "affiliate_events"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "app_user_roles"
+    },
+    {
+      "type": "nvarchar(32)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "role",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "app_user_roles"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "app_users"
+    },
+    {
+      "type": "nvarchar(320)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "email",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "app_users"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "app_users"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "app_users"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "attribution_claims"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "network",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "attribution_claims"
+    },
+    {
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "externalOrderKey",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "attribution_claims"
+    },
+    {
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "componentKey",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "attribution_claims"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "clickId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "attribution_claims"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "attribution_claims"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "claimedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "attribution_claims"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "accountId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "providerId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(max)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "accessToken",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(max)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "refreshToken",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(max)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "idToken",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "accessTokenExpiresAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "refreshTokenExpiresAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(1000)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "scope",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(max)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "password",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_accounts"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_sessions"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "expiresAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_sessions"
+    },
+    {
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "token",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_sessions"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_sessions"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_sessions"
+    },
+    {
+      "type": "nvarchar(255)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "ipAddress",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_sessions"
+    },
+    {
+      "type": "nvarchar(2048)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "userAgent",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_sessions"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_sessions"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_users"
+    },
+    {
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "name",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_users"
+    },
+    {
+      "type": "nvarchar(320)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "email",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_users"
+    },
+    {
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "emailVerified",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_users"
+    },
+    {
+      "type": "nvarchar(2048)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "image",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_users"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_users"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_users"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_verifications"
+    },
+    {
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "identifier",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_verifications"
+    },
+    {
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "value",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_verifications"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "expiresAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_verifications"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_verifications"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "auth_verifications"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "pendingPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "redeemablePaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "lifetimePaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "debtPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "reservedPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "redeemedPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "version",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "balance_projections"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "trackingToken",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "storeId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "storeSlug",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "network",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "platformFeeBps",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "bigint",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "maxCashbackPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "clicks"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "orderId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "network",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "externalComponentId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "nvarchar(40)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "pendingCommissionPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "settledCommissionPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "pendingRewardPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "redeemableRewardPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "conversion_components"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "issuer",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "denominationPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "varbinary(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "codeCiphertext",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "varbinary(max)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "pinCiphertext",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "char(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "codeFingerprint",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "expiresAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "nvarchar(32)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "gift_card_inventory"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "network",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "externalOrderId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "storeId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "clickId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "nvarchar(40)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "orderedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "merchant_orders"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "topic",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "messageKey",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "payload",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "nvarchar(24)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "availableAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "lockedUntil",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "lockOwner",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "attempts",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "nvarchar(2000)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "lastError",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "deliveredAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "outbox_messages"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reconciliation_cases"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reconciliation_cases"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "network",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reconciliation_cases"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "reason",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reconciliation_cases"
+    },
+    {
+      "type": "nvarchar(40)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reconciliation_cases"
+    },
+    {
+      "type": "char(64)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "evidenceHash",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reconciliation_cases"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reconciliation_cases"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reconciliation_cases"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "redemptionId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemption_items"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "giftCardId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemption_items"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemptions"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemptions"
+    },
+    {
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "idempotencyKey",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemptions"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "amountPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemptions"
+    },
+    {
+      "type": "nvarchar(40)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemptions"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "requestedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemptions"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "redemptions"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "nvarchar(240)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "idempotencyKey",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "nvarchar(48)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "kind",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "pendingDeltaPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "redeemableDeltaPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "lifetimeDeltaPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "debtDeltaPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "reservedDeltaPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "redeemedDeltaPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "nvarchar(48)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "referenceType",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "referenceId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "settlement_evidence"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "network",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "settlement_evidence"
+    },
+    {
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "settlementId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "settlement_evidence"
+    },
+    {
+      "type": "char(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "evidenceHash",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "settlement_evidence"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "amountPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "settlement_evidence"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "settledAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "settlement_evidence"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "receivedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "settlement_evidence"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "slug",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "name",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "nvarchar(2048)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "destinationUrl",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "network",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "trackingParameter",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "bigint",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "maxCashbackPaise",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "enabled",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "incentivePermissionVerifiedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "updatedAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "stores"
+    },
+    {
+      "type": "bigint",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "name": "eventSequence",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "nvarchar(400)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "eventKey",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "nvarchar(48)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "aggregateType",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "aggregateId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "nvarchar(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "eventType",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "nvarchar(128)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "name": "userId",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "char(64)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "payloadHash",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "payload",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "occurredAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "name": "createdAt",
+      "schema": "dbo",
+      "entityType": "columns",
+      "table": "transaction_events"
+    },
+    {
+      "columns": [
+        {
+          "value": "network",
+          "isExpression": false
+        },
+        {
+          "value": "providerEventId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "affiliate_events_network_event_uidx",
+      "entityType": "indexes",
+      "table": "affiliate_events",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "network",
+          "isExpression": false
+        },
+        {
+          "value": "occurredAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "affiliate_events_network_occurred_idx",
+      "entityType": "indexes",
+      "table": "affiliate_events",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "email",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "app_users_email_uidx",
+      "entityType": "indexes",
+      "table": "app_users",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "network",
+          "isExpression": false
+        },
+        {
+          "value": "externalOrderKey",
+          "isExpression": false
+        },
+        {
+          "value": "componentKey",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "attribution_claims_owner_uidx",
+      "entityType": "indexes",
+      "table": "attribution_claims",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "clickId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "attribution_claims_click_idx",
+      "entityType": "indexes",
+      "table": "attribution_claims",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        },
+        {
+          "value": "claimedAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "attribution_claims_user_idx",
+      "entityType": "indexes",
+      "table": "attribution_claims",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "providerId",
+          "isExpression": false
+        },
+        {
+          "value": "accountId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "auth_accounts_provider_account_uidx",
+      "entityType": "indexes",
+      "table": "auth_accounts",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "auth_accounts_user_idx",
+      "entityType": "indexes",
+      "table": "auth_accounts",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "token",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "auth_sessions_token_uidx",
+      "entityType": "indexes",
+      "table": "auth_sessions",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "auth_sessions_user_idx",
+      "entityType": "indexes",
+      "table": "auth_sessions",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "email",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "auth_users_email_uidx",
+      "entityType": "indexes",
+      "table": "auth_users",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "identifier",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "auth_verifications_identifier_idx",
+      "entityType": "indexes",
+      "table": "auth_verifications",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "trackingToken",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "clicks_tracking_token_uidx",
+      "entityType": "indexes",
+      "table": "clicks",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        },
+        {
+          "value": "createdAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "clicks_user_created_idx",
+      "entityType": "indexes",
+      "table": "clicks",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "storeId",
+          "isExpression": false
+        },
+        {
+          "value": "createdAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "clicks_store_created_idx",
+      "entityType": "indexes",
+      "table": "clicks",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "network",
+          "isExpression": false
+        },
+        {
+          "value": "externalComponentId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "conversion_components_network_component_uidx",
+      "entityType": "indexes",
+      "table": "conversion_components",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "orderId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "conversion_components_order_idx",
+      "entityType": "indexes",
+      "table": "conversion_components",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "codeFingerprint",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "gift_card_inventory_fingerprint_uidx",
+      "entityType": "indexes",
+      "table": "gift_card_inventory",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "issuer",
+          "isExpression": false
+        },
+        {
+          "value": "status",
+          "isExpression": false
+        },
+        {
+          "value": "denominationPaise",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "gift_card_inventory_available_idx",
+      "entityType": "indexes",
+      "table": "gift_card_inventory",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "network",
+          "isExpression": false
+        },
+        {
+          "value": "externalOrderId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "merchant_orders_network_order_uidx",
+      "entityType": "indexes",
+      "table": "merchant_orders",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        },
+        {
+          "value": "createdAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "merchant_orders_user_created_idx",
+      "entityType": "indexes",
+      "table": "merchant_orders",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "topic",
+          "isExpression": false
+        },
+        {
+          "value": "messageKey",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "outbox_topic_key_uidx",
+      "entityType": "indexes",
+      "table": "outbox_messages",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "status",
+          "isExpression": false
+        },
+        {
+          "value": "availableAt",
+          "isExpression": false
+        },
+        {
+          "value": "createdAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "outbox_dispatch_idx",
+      "entityType": "indexes",
+      "table": "outbox_messages",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "status",
+          "isExpression": false
+        },
+        {
+          "value": "createdAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "reconciliation_status_created_idx",
+      "entityType": "indexes",
+      "table": "reconciliation_cases",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "giftCardId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "redemption_items_gift_card_uidx",
+      "entityType": "indexes",
+      "table": "redemption_items",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        },
+        {
+          "value": "idempotencyKey",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "redemptions_user_idempotency_uidx",
+      "entityType": "indexes",
+      "table": "redemptions",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        },
+        {
+          "value": "requestedAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "redemptions_user_requested_idx",
+      "entityType": "indexes",
+      "table": "redemptions",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "status",
+          "isExpression": false
+        },
+        {
+          "value": "requestedAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "redemptions_status_requested_idx",
+      "entityType": "indexes",
+      "table": "redemptions",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "idempotencyKey",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "reward_ledger_idempotency_uidx",
+      "entityType": "indexes",
+      "table": "reward_ledger_entries",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        },
+        {
+          "value": "createdAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "reward_ledger_user_created_idx",
+      "entityType": "indexes",
+      "table": "reward_ledger_entries",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "referenceType",
+          "isExpression": false
+        },
+        {
+          "value": "referenceId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "reward_ledger_reference_idx",
+      "entityType": "indexes",
+      "table": "reward_ledger_entries",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "network",
+          "isExpression": false
+        },
+        {
+          "value": "settlementId",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "settlement_evidence_network_settlement_uidx",
+      "entityType": "indexes",
+      "table": "settlement_evidence",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "settledAt",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "settlement_evidence_settled_idx",
+      "entityType": "indexes",
+      "table": "settlement_evidence",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "slug",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "stores_slug_uidx",
+      "entityType": "indexes",
+      "table": "stores",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "enabled",
+          "isExpression": false
+        },
+        {
+          "value": "name",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "stores_enabled_name_idx",
+      "entityType": "indexes",
+      "table": "stores",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "eventKey",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "transaction_events_key_uidx",
+      "entityType": "indexes",
+      "table": "transaction_events",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "eventSequence",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "name": "transaction_events_sequence_uidx",
+      "entityType": "indexes",
+      "table": "transaction_events",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "aggregateType",
+          "isExpression": false
+        },
+        {
+          "value": "aggregateId",
+          "isExpression": false
+        },
+        {
+          "value": "eventSequence",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "transaction_events_aggregate_idx",
+      "entityType": "indexes",
+      "table": "transaction_events",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        {
+          "value": "userId",
+          "isExpression": false
+        },
+        {
+          "value": "eventSequence",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "name": "transaction_events_user_idx",
+      "entityType": "indexes",
+      "table": "transaction_events",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "app_user_roles_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "app_user_roles",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "clickId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "clicks",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "attribution_claims_clickId_clicks_id_fk",
+      "entityType": "fks",
+      "table": "attribution_claims",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "attribution_claims_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "attribution_claims",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "auth_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "auth_accounts_userId_auth_users_id_fk",
+      "entityType": "fks",
+      "table": "auth_accounts",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "auth_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "auth_sessions_userId_auth_users_id_fk",
+      "entityType": "fks",
+      "table": "auth_sessions",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "balance_projections_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "balance_projections",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "clicks_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "clicks",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "storeId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "stores",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "clicks_storeId_stores_id_fk",
+      "entityType": "fks",
+      "table": "clicks",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "orderId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "merchant_orders",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "conversion_components_orderId_merchant_orders_id_fk",
+      "entityType": "fks",
+      "table": "conversion_components",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "merchant_orders_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "merchant_orders",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "storeId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "stores",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "merchant_orders_storeId_stores_id_fk",
+      "entityType": "fks",
+      "table": "merchant_orders",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "clickId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "clicks",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "merchant_orders_clickId_clicks_id_fk",
+      "entityType": "fks",
+      "table": "merchant_orders",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "reconciliation_cases_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "reconciliation_cases",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "redemptionId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "redemptions",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "redemption_items_redemptionId_redemptions_id_fk",
+      "entityType": "fks",
+      "table": "redemption_items",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "giftCardId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "gift_card_inventory",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "redemption_items_giftCardId_gift_card_inventory_id_fk",
+      "entityType": "fks",
+      "table": "redemption_items",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "redemptions_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "redemptions",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "reward_ledger_entries_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "reward_ledger_entries",
+      "schema": "dbo"
+    },
+    {
+      "columns": [
+        "userId"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "dbo",
+      "tableTo": "app_users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "transaction_events_userId_app_users_id_fk",
+      "entityType": "fks",
+      "table": "transaction_events",
+      "schema": "dbo"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "userId",
+        "role"
+      ],
+      "name": "app_user_roles_pk",
+      "entityType": "pks",
+      "table": "app_user_roles",
+      "schema": "dbo"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "redemptionId",
+        "giftCardId"
+      ],
+      "name": "redemption_items_pk",
+      "entityType": "pks",
+      "table": "redemption_items",
+      "schema": "dbo"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "affiliate_events_pkey",
+      "table": "affiliate_events",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "app_users_pkey",
+      "table": "app_users",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "attribution_claims_pkey",
+      "table": "attribution_claims",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "auth_accounts_pkey",
+      "table": "auth_accounts",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "auth_sessions_pkey",
+      "table": "auth_sessions",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "auth_users_pkey",
+      "table": "auth_users",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "auth_verifications_pkey",
+      "table": "auth_verifications",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "userId"
+      ],
+      "name": "balance_projections_pkey",
+      "table": "balance_projections",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "clicks_pkey",
+      "table": "clicks",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "conversion_components_pkey",
+      "table": "conversion_components",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "gift_card_inventory_pkey",
+      "table": "gift_card_inventory",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "merchant_orders_pkey",
+      "table": "merchant_orders",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "outbox_messages_pkey",
+      "table": "outbox_messages",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "reconciliation_cases_pkey",
+      "table": "reconciliation_cases",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "redemptions_pkey",
+      "table": "redemptions",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "reward_ledger_entries_pkey",
+      "table": "reward_ledger_entries",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "settlement_evidence_pkey",
+      "table": "settlement_evidence",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "stores_pkey",
+      "table": "stores",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "name": "transaction_events_pkey",
+      "table": "transaction_events",
+      "schema": "dbo",
+      "entityType": "pks"
+    },
+    {
+      "column": "receivedAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "affiliate_events_receivedAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "affiliate_events"
+    },
+    {
+      "column": "createdAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "app_users_createdAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "app_users"
+    },
+    {
+      "column": "claimedAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "attribution_claims_claimedAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "attribution_claims"
+    },
+    {
+      "column": "emailVerified",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "auth_users_emailVerified_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "auth_users"
+    },
+    {
+      "column": "pendingPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "balance_projections_pendingPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "balance_projections"
+    },
+    {
+      "column": "redeemablePaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "balance_projections_redeemablePaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "balance_projections"
+    },
+    {
+      "column": "lifetimePaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "balance_projections_lifetimePaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "balance_projections"
+    },
+    {
+      "column": "debtPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "balance_projections_debtPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "balance_projections"
+    },
+    {
+      "column": "reservedPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "balance_projections_reservedPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "balance_projections"
+    },
+    {
+      "column": "redeemedPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "balance_projections_redeemedPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "balance_projections"
+    },
+    {
+      "column": "version",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "balance_projections_version_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "balance_projections"
+    },
+    {
+      "column": "createdAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "clicks_createdAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "clicks"
+    },
+    {
+      "column": "pendingCommissionPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "conversion_components_pendingCommissionPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "conversion_components"
+    },
+    {
+      "column": "settledCommissionPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "conversion_components_settledCommissionPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "conversion_components"
+    },
+    {
+      "column": "pendingRewardPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "conversion_components_pendingRewardPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "conversion_components"
+    },
+    {
+      "column": "redeemableRewardPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "conversion_components_redeemableRewardPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "conversion_components"
+    },
+    {
+      "column": "createdAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "gift_card_inventory_createdAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "gift_card_inventory"
+    },
+    {
+      "column": "createdAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "merchant_orders_createdAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "merchant_orders"
+    },
+    {
+      "column": "status",
+      "nameExplicit": false,
+      "default": "('pending')",
+      "name": "outbox_messages_status_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "outbox_messages"
+    },
+    {
+      "column": "attempts",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "outbox_messages_attempts_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "outbox_messages"
+    },
+    {
+      "column": "createdAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "outbox_messages_createdAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "outbox_messages"
+    },
+    {
+      "column": "createdAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "reconciliation_cases_createdAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "reconciliation_cases"
+    },
+    {
+      "column": "requestedAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "redemptions_requestedAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "redemptions"
+    },
+    {
+      "column": "pendingDeltaPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "reward_ledger_entries_pendingDeltaPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "column": "redeemableDeltaPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "reward_ledger_entries_redeemableDeltaPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "column": "lifetimeDeltaPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "reward_ledger_entries_lifetimeDeltaPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "column": "debtDeltaPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "reward_ledger_entries_debtDeltaPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "column": "reservedDeltaPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "reward_ledger_entries_reservedDeltaPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "column": "redeemedDeltaPaise",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "reward_ledger_entries_redeemedDeltaPaise_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "column": "createdAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "reward_ledger_entries_createdAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "reward_ledger_entries"
+    },
+    {
+      "column": "receivedAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "settlement_evidence_receivedAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "settlement_evidence"
+    },
+    {
+      "column": "enabled",
+      "nameExplicit": false,
+      "default": "((0))",
+      "name": "stores_enabled_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "stores"
+    },
+    {
+      "column": "createdAt",
+      "nameExplicit": false,
+      "default": "(getdate())",
+      "name": "transaction_events_createdAt_default",
+      "entityType": "defaults",
+      "schema": "dbo",
+      "table": "transaction_events"
+    }
+  ],
+  "renames": []
+}

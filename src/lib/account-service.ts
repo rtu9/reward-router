@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { appUserRoles, appUsers, balanceProjections, conversionComponents, merchantOrders, stores } from "@/db/schema";
 import type { AppPrincipal } from "@/lib/auth";
@@ -7,6 +7,7 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 export async function ensurePrincipalAccount(principal: AppPrincipal) {
   const db = await getDb();
   return db.transaction(async (tx) => {
+    await tx.execute(sql.raw("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"));
     const now = new Date();
     const user = (await tx.select().from(appUsers).where(eq(appUsers.id, principal.userId)))[0];
     if (user)
@@ -58,7 +59,9 @@ export async function getAccountSnapshot(principal: AppPrincipal) {
     .from(merchantOrders)
     .innerJoin(stores, eq(stores.id, merchantOrders.storeId))
     .where(eq(merchantOrders.userId, principal.userId))
-    .orderBy(desc(merchantOrders.createdAt));
+    .orderBy(desc(merchantOrders.createdAt))
+    .offset(0)
+    .fetch(accountHistoryLimit);
 
   const orderIds = orderRows.map((row) => row.id);
   const componentRows =
@@ -73,7 +76,7 @@ export async function getAccountSnapshot(principal: AppPrincipal) {
   }
   return {
     balance,
-    orders: orderRows.slice(0, accountHistoryLimit).map((order) => ({
+    orders: orderRows.map((order) => ({
       id: order.id,
       externalOrderId: order.externalOrderId,
       status: order.status,

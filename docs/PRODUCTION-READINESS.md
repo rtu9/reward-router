@@ -18,7 +18,8 @@ This file records the current implementation boundary. A checked item means the 
 - [x] Cross-user order/conversion ownership guards.
 - [x] Partial commission revisions and reversal debt.
 - [x] Settlement-backed redeemability and append-only ledger evidence.
-- [x] Redemption reservation/delivery/release and inventory non-reuse.
+- [x] Ordered append-only transaction journal covers click, conversion, settlement, ledger, inventory, and redemption transitions; replay helpers reject impossible projections.
+- [x] Atomic redemption reservation/delivery and inventory non-reuse; journal replay also understands a future release transition.
 - [x] Per-platform cashback cap is configured in the store catalog and snapshotted on each click.
 - [x] Unmatched or unauthenticated affiliate events fail closed without credit.
 

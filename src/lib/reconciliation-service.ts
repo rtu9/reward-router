@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   balanceProjections,
@@ -10,8 +10,13 @@ import {
   reconciliationCases,
   settlementEvidence,
 } from "@/db/schema";
+import { normalizeAffiliateNetwork } from "@/lib/affiliate/network";
+import { getRuntimeConfig } from "@/lib/config/runtime";
 import { assertSqlPaise, capRewardPaise, rewardSplitBigInt } from "@/lib/money";
+import { recordReconciliationCase } from "@/lib/reconciliation-cases";
 import { appendLedgerMutation } from "@/lib/reward-ledger";
+import { settlementEvidenceHash } from "@/lib/settlement-evidence";
+import { appendTransactionEvent } from "@/lib/transaction-events";
 
 export interface SettlementRecord {
   settlementId: string;
@@ -29,10 +34,11 @@ export interface SettlementBatchResult {
 }
 
 export async function ingestSettlementBatch(
-  network: string,
+  inputNetwork: string,
   records: SettlementRecord[],
 ): Promise<SettlementBatchResult> {
   const db = await getDb();
+  const network = normalizeAffiliateNetwork(inputNetwork);
   let settledCount = 0;
   let unresolvedCount = 0;
   const now = new Date();
@@ -44,17 +50,17 @@ export async function ingestSettlementBatch(
     if (!record.settlementId || !record.externalOrderId) throw new Error("INVALID_SETTLEMENT_RECORD");
     if (!Number.isFinite(settledAt.getTime())) throw new Error("INVALID_SETTLED_AT");
     if (amountPaise <= 0n) throw new Error("INVALID_SETTLEMENT_AMOUNT");
-    const evidenceHash = createHash("sha256")
-      .update(
-        JSON.stringify({
-          network,
-          ...record,
-          amountPaise: record.amountPaise.toString(),
-        }),
-      )
-      .digest("hex");
+    const evidenceHash = settlementEvidenceHash({
+      network,
+      settlementId: record.settlementId,
+      externalOrderId: record.externalOrderId,
+      externalComponentId: record.externalComponentId ?? "",
+      amountPaise,
+      settledAt,
+    });
 
     await db.transaction(async (tx) => {
+      await tx.execute(sql.raw("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"));
       // 1. Locate the merchant order and/or conversion component
       const order = (
         await tx
@@ -65,29 +71,31 @@ export async function ingestSettlementBatch(
 
       if (!order) {
         // Fail closed: record reconciliation case
-        await tx.insert(reconciliationCases).values({
-          id: randomUUID(),
-          network,
-          reason: "UNMATCHED_SETTLEMENT_ORDER",
-          status: "unresolved",
-          evidenceHash,
-          updatedAt: now,
-        });
+        await recordReconciliationCase(
+          {
+            network,
+            reason: "UNMATCHED_SETTLEMENT_ORDER",
+            status: "unresolved",
+            evidenceHash,
+          },
+          tx,
+        );
         unresolvedCount += 1;
         return;
       }
 
       const click = (await tx.select().from(clicks).where(eq(clicks.id, order.clickId)))[0];
       if (!click || (click.maxCashbackPaise !== null && click.maxCashbackPaise <= 0n)) {
-        await tx.insert(reconciliationCases).values({
-          id: randomUUID(),
-          userId: order.userId,
-          network,
-          reason: "MISSING_CLICK_EVIDENCE",
-          status: "unresolved",
-          evidenceHash,
-          updatedAt: now,
-        });
+        await recordReconciliationCase(
+          {
+            userId: order.userId,
+            network,
+            reason: "MISSING_CLICK_EVIDENCE",
+            status: "unresolved",
+            evidenceHash,
+          },
+          tx,
+        );
         unresolvedCount += 1;
         return;
       }
@@ -106,64 +114,61 @@ export async function ingestSettlementBatch(
         );
 
       if (components.length === 0) {
-        await tx.insert(reconciliationCases).values({
-          id: randomUUID(),
-          userId: order.userId,
-          network,
-          reason: "UNMATCHED_SETTLEMENT_COMPONENT",
-          status: "unresolved",
-          evidenceHash,
-          updatedAt: now,
-        });
+        await recordReconciliationCase(
+          {
+            userId: order.userId,
+            network,
+            reason: "UNMATCHED_SETTLEMENT_COMPONENT",
+            status: "unresolved",
+            externalOrderId: record.externalOrderId,
+            evidenceHash,
+          },
+          tx,
+        );
         unresolvedCount += 1;
         return;
       }
       if (!record.externalComponentId && components.length !== 1) {
-        await tx.insert(reconciliationCases).values({
-          id: randomUUID(),
-          userId: order.userId,
-          network,
-          reason: "AMBIGUOUS_SETTLEMENT_COMPONENT",
-          status: "unresolved",
-          evidenceHash,
-          updatedAt: now,
-        });
+        await recordReconciliationCase(
+          {
+            userId: order.userId,
+            network,
+            reason: "AMBIGUOUS_SETTLEMENT_COMPONENT",
+            status: "unresolved",
+            externalOrderId: record.externalOrderId,
+            evidenceHash,
+          },
+          tx,
+        );
         unresolvedCount += 1;
         return;
       }
 
       const component = components[0];
       if (!component) {
-        await tx.insert(reconciliationCases).values({
-          id: randomUUID(),
-          userId: order.userId,
-          network,
-          reason: "UNMATCHED_SETTLEMENT_COMPONENT",
-          status: "unresolved",
-          evidenceHash,
-          updatedAt: now,
-        });
+        await recordReconciliationCase(
+          {
+            userId: order.userId,
+            network,
+            reason: "UNMATCHED_SETTLEMENT_COMPONENT",
+            status: "unresolved",
+            externalOrderId: record.externalOrderId,
+            evidenceHash,
+          },
+          tx,
+        );
         unresolvedCount += 1;
         return;
       }
 
-      if (component.status === "settled") {
-        // Already settled, idempotent no-op
-        return;
-      }
-      if (component.status === "rejected") {
-        await tx.insert(reconciliationCases).values({
-          id: randomUUID(),
-          userId: order.userId,
-          network,
-          reason: "SETTLEMENT_FOR_REJECTED_COMPONENT",
-          status: "unresolved",
-          evidenceHash,
-          updatedAt: now,
-        });
-        unresolvedCount += 1;
-        return;
-      }
+      const resolvedEvidenceHash = settlementEvidenceHash({
+        network,
+        settlementId: record.settlementId,
+        externalOrderId: record.externalOrderId,
+        externalComponentId: component.externalComponentId,
+        amountPaise,
+        settledAt,
+      });
 
       // Record settlement evidence
       const existingEvidence = (
@@ -175,32 +180,78 @@ export async function ingestSettlementBatch(
 
       if (
         existingEvidence &&
-        (existingEvidence.evidenceHash !== evidenceHash ||
-          existingEvidence.amountPaise !== amountPaise ||
-          existingEvidence.settledAt.getTime() !== settledAt.getTime())
+        (existingEvidence.amountPaise !== amountPaise ||
+          existingEvidence.settledAt.getTime() !== settledAt.getTime() ||
+          existingEvidence.externalOrderId !== record.externalOrderId ||
+          existingEvidence.externalComponentId !== component.externalComponentId ||
+          existingEvidence.evidenceHash !== resolvedEvidenceHash)
       ) {
-        await tx.insert(reconciliationCases).values({
-          id: randomUUID(),
-          userId: order.userId,
-          network,
-          reason: "SETTLEMENT_ID_COLLISION",
-          status: "unresolved",
-          evidenceHash,
-          updatedAt: now,
-        });
+        await recordReconciliationCase(
+          {
+            userId: order.userId,
+            network,
+            reason: "SETTLEMENT_ID_COLLISION",
+            status: "unresolved",
+            externalOrderId: record.externalOrderId,
+            evidenceHash: resolvedEvidenceHash,
+          },
+          tx,
+        );
         unresolvedCount += 1;
         return;
       }
 
+      const settlementEvidenceId = existingEvidence?.id ?? randomUUID();
       if (!existingEvidence) {
         await tx.insert(settlementEvidence).values({
-          id: randomUUID(),
+          id: settlementEvidenceId,
           network,
           settlementId: record.settlementId,
-          evidenceHash,
+          externalOrderId: record.externalOrderId,
+          externalComponentId: component.externalComponentId,
+          evidenceHash: resolvedEvidenceHash,
           amountPaise,
           settledAt,
         });
+      }
+      await appendTransactionEvent(
+        {
+          eventKey: `settlement-evidence:${network}:${record.settlementId}`,
+          aggregateType: "settlement_evidence",
+          aggregateId: settlementEvidenceId,
+          eventType: "SETTLEMENT_EVIDENCE_RECORDED",
+          userId: order.userId,
+          payload: {
+            network,
+            settlementId: record.settlementId,
+            externalOrderId: record.externalOrderId,
+            externalComponentId: component.externalComponentId,
+            amountPaise: amountPaise.toString(),
+            settledAt: settledAt.toISOString(),
+          },
+          occurredAt: settledAt,
+        },
+        tx,
+      );
+
+      if (component.status === "settled") {
+        // The evidence identity was checked above before treating a repeated settlement as a no-op.
+        return;
+      }
+      if (component.status === "rejected") {
+        await recordReconciliationCase(
+          {
+            userId: order.userId,
+            network,
+            reason: "SETTLEMENT_FOR_REJECTED_COMPONENT",
+            status: "unresolved",
+            externalOrderId: record.externalOrderId,
+            evidenceHash: resolvedEvidenceHash,
+          },
+          tx,
+        );
+        unresolvedCount += 1;
+        return;
       }
 
       const orderComponents = await tx
@@ -265,26 +316,59 @@ export async function ingestSettlementBatch(
       const debtDelta = -debtPayment;
 
       // Apply pending delta
-      await appendLedgerMutation({
-        idempotencyKey: `${network}:${record.settlementId}:${component.id}:pending_settle`,
-        userId: order.userId,
-        kind: "PENDING_DELTA",
-        referenceType: "settlement",
-        referenceId: record.settlementId,
-        pendingDeltaPaise: pendingDelta,
-      });
+      if (pendingDelta !== 0n) {
+        await appendLedgerMutation(
+          {
+            idempotencyKey: `${network}:${record.settlementId}:${component.id}:pending_settle`,
+            userId: order.userId,
+            kind: "PENDING_DELTA",
+            referenceType: "settlement",
+            referenceId: record.settlementId,
+            pendingDeltaPaise: pendingDelta,
+          },
+          tx,
+        );
+      }
 
       // Apply redeemable delta
-      await appendLedgerMutation({
-        idempotencyKey: `${network}:${record.settlementId}:${component.id}:redeemable_settle`,
-        userId: order.userId,
-        kind: "REDEEMABLE_DELTA",
-        referenceType: "settlement",
-        referenceId: record.settlementId,
-        redeemableDeltaPaise: redeemableDelta,
-        lifetimeDeltaPaise: settledDelta,
-        debtDeltaPaise: debtDelta,
-      });
+      if (settledDelta !== 0n) {
+        await appendLedgerMutation(
+          {
+            idempotencyKey: `${network}:${record.settlementId}:${component.id}:redeemable_settle`,
+            userId: order.userId,
+            kind: "REDEEMABLE_DELTA",
+            referenceType: "settlement",
+            referenceId: record.settlementId,
+            redeemableDeltaPaise: redeemableDelta,
+            lifetimeDeltaPaise: settledDelta,
+            debtDeltaPaise: debtDelta,
+          },
+          tx,
+        );
+      }
+
+      await appendTransactionEvent(
+        {
+          eventKey: `settlement:${network}:${record.settlementId}:${component.id}`,
+          aggregateType: "conversion_component",
+          aggregateId: component.id,
+          eventType: "SETTLEMENT_APPLIED",
+          userId: order.userId,
+          payload: {
+            network,
+            settlementId: record.settlementId,
+            orderId: order.id,
+            componentId: component.id,
+            externalComponentId: component.externalComponentId,
+            amountPaise: amountPaise.toString(),
+            settledRewardPaise: settledRewardPaise.toString(),
+            settledAt: record.settledAt,
+            status: "settled",
+          },
+          occurredAt: settledAt,
+        },
+        tx,
+      );
 
       // Outbox message
       await tx.insert(outboxMessages).values({
@@ -319,6 +403,12 @@ export async function ingestSettlementBatch(
 }
 
 export async function listReconciliationCases() {
+  const { reconciliationBatchSize } = getRuntimeConfig();
   const db = await getDb();
-  return db.select().from(reconciliationCases).orderBy(desc(reconciliationCases.createdAt));
+  return db
+    .select()
+    .from(reconciliationCases)
+    .orderBy(desc(reconciliationCases.createdAt))
+    .offset(0)
+    .fetch(reconciliationBatchSize);
 }

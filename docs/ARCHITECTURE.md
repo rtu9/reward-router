@@ -11,10 +11,12 @@ Affiliate approval is not settlement. Unmatched, ambiguous, unauthenticated, or 
 The affiliate event endpoint is network-neutral. Provider adapters map source payloads to the canonical signed event contract in `docs/AFFILIATE-INTEGRATION.md`; provider credentials and advertised cashback rates are not part of the application core.
 
 ## Accounting
-Money is integer paise stored as SQL BIGINT. Financial evidence is append-only and balance projections are rebuildable from ledger deltas. Partial returns and revised commissions are deltas. Post-redemption reversals consume redeemable value first and create explicit debt for any remainder.
+Money is integer paise stored as SQL BIGINT. Raw affiliate events, attribution claims, settlement evidence, reconciliation-case openings, reward ledger entries, and the ordered `transaction_events` journal are append-only authorities. Click, conversion, order, inventory, and redemption status rows plus balance projections are read projections or operational indexes; they are never the only record of a financial transition. Each journal append and projection update commits in the same SQL transaction. Partial returns and revised commissions are deltas. Post-redemption reversals consume redeemable value first and create explicit debt for any remainder.
+
+`src/lib/transaction-events.ts` provides collision-checked journal appends, balance replay from ledger deltas, and redemption lifecycle replay. The journal payload deliberately contains no gift-card code, PIN, ciphertext, provider secret, or bank detail. The database-generated event sequence is the replay order; rolled-back transactions leave harmless sequence gaps.
 
 ## Persistence
-Azure SQL is the only production application database. Drizzle owns the typed MSSQL schema/query layer and node-mssql owns the pooled TDS connection. Financial mutations use short SQL transactions, unique idempotency constraints, and append-only evidence. No Cosmos, Prisma, memory database, or alternate production persistence fallback exists.
+Azure SQL is the only production application database. Drizzle owns the typed MSSQL schema/query layer and node-mssql owns the pooled TDS connection. Financial mutations use short SQL transactions, unique idempotency constraints, append-only evidence, and the transaction journal. No Cosmos, Prisma, memory database, or alternate production persistence fallback exists.
 
 ## Stateless messaging / transactional outbox
 The messaging design follows Eventuate Tram's transactional-outbox pattern: domain state and an outbox row are written in the same Azure SQL transaction. A stateless relay polls pending outbox rows, leases them, delivers them to the configured channel, then marks delivery. SQL Server uses polling rather than transaction-log tailing. The Java Eventuate Tram runtime is not embedded in this TypeScript application.

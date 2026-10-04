@@ -7,6 +7,7 @@ import { getRewardRuntimeConfig, getRuntimeConfig } from "@/lib/config/runtime";
 import { decryptGiftCardSecret, type EncryptedGiftCardSecret, encryptGiftCardSecret } from "@/lib/gift-card-crypto";
 import { assertSqlPaise } from "@/lib/money";
 import { appendLedgerMutation } from "@/lib/reward-ledger";
+import { appendTransactionEvent } from "@/lib/transaction-events";
 
 export interface AddGiftCardItemInput {
   issuer: string;
@@ -19,6 +20,7 @@ export interface AddGiftCardItemInput {
 export interface RedeemGiftCardInput {
   issuer: string;
   denominationPaise: bigint | number;
+  idempotencyKey: string;
 }
 
 export interface DeliveredGiftCard {
@@ -72,8 +74,9 @@ export async function addGiftCardInventoryBatch(items: AddGiftCardItemInput[]): 
       const expiresAt = item.expiresAt ? new Date(item.expiresAt) : null;
       if (expiresAt && !Number.isFinite(expiresAt.getTime())) throw new Error("INVALID_EXPIRY");
 
+      const giftCardId = randomUUID();
       await tx.insert(giftCardInventory).values({
-        id: randomUUID(),
+        id: giftCardId,
         issuer,
         denominationPaise,
         codeCiphertext,
@@ -83,6 +86,23 @@ export async function addGiftCardInventoryBatch(items: AddGiftCardItemInput[]): 
         status: "available",
         createdAt: new Date(),
       });
+      await appendTransactionEvent(
+        {
+          eventKey: `gift-card:${giftCardId}:stocked`,
+          aggregateType: "gift_card",
+          aggregateId: giftCardId,
+          eventType: "GIFT_CARD_STOCKED",
+          payload: {
+            giftCardId,
+            issuer,
+            denominationPaise: denominationPaise.toString(),
+            expiresAt: expiresAt?.toISOString() ?? null,
+            status: "available",
+          },
+          occurredAt: new Date(),
+        },
+        tx,
+      );
 
       addedCount += 1;
     }
@@ -108,6 +128,7 @@ export async function getInventorySummary() {
 }
 
 export async function listUserRedemptions(principal: AppPrincipal) {
+  const { accountHistoryLimit } = getRuntimeConfig();
   const db = await getDb();
   return db
     .select({
@@ -119,13 +140,85 @@ export async function listUserRedemptions(principal: AppPrincipal) {
     })
     .from(redemptions)
     .where(eq(redemptions.userId, principal.userId))
-    .orderBy(desc(redemptions.requestedAt));
+    .orderBy(desc(redemptions.requestedAt))
+    .offset(0)
+    .fetch(accountHistoryLimit);
+}
+
+function decryptDeliveredItem(
+  item: {
+    redemptionId: string;
+    issuer: string;
+    denominationPaise: bigint;
+    codeCiphertext: Buffer;
+    pinCiphertext: Buffer | null;
+    deliveredAt: Date;
+  },
+  key: string,
+): DeliveredGiftCard {
+  try {
+    const codePayload = JSON.parse(Buffer.from(item.codeCiphertext).toString("utf8")) as EncryptedGiftCardSecret;
+    const code = decryptGiftCardSecret(codePayload, key);
+    let pin: string | undefined;
+    if (item.pinCiphertext) {
+      const pinPayload = JSON.parse(Buffer.from(item.pinCiphertext).toString("utf8")) as EncryptedGiftCardSecret;
+      pin = decryptGiftCardSecret(pinPayload, key);
+    }
+    return {
+      redemptionId: item.redemptionId,
+      issuer: item.issuer,
+      denominationPaise: item.denominationPaise,
+      code,
+      pin,
+      deliveredAt: item.deliveredAt.toISOString(),
+    };
+  } catch {
+    throw new Error("GIFT_CARD_DECRYPTION_FAILED");
+  }
+}
+
+async function getDeliveredGiftCardById(
+  principal: AppPrincipal,
+  redemptionId: string,
+  executor: Omit<Awaited<ReturnType<typeof getDb>>, "$client">,
+): Promise<DeliveredGiftCard> {
+  const item = (
+    await executor
+      .select({
+        redemptionId: redemptions.id,
+        issuer: giftCardInventory.issuer,
+        denominationPaise: giftCardInventory.denominationPaise,
+        codeCiphertext: giftCardInventory.codeCiphertext,
+        pinCiphertext: giftCardInventory.pinCiphertext,
+        deliveredAt: redemptions.updatedAt,
+      })
+      .from(redemptions)
+      .innerJoin(redemptionItems, eq(redemptionItems.redemptionId, redemptions.id))
+      .innerJoin(giftCardInventory, eq(giftCardInventory.id, redemptionItems.giftCardId))
+      .where(
+        and(
+          eq(redemptions.id, redemptionId),
+          eq(redemptions.userId, principal.userId),
+          eq(redemptions.status, "delivered"),
+          eq(giftCardInventory.status, "delivered"),
+        ),
+      )
+  )[0];
+  if (!item) throw new Error("REDEMPTION_NOT_FOUND");
+  return decryptDeliveredItem(item, getEncryptionKey());
+}
+
+export async function getDeliveredGiftCard(principal: AppPrincipal, redemptionId: string) {
+  if (!redemptionId || redemptionId.length > 64) throw new Error("INVALID_REDEMPTION_ID");
+  return getDeliveredGiftCardById(principal, redemptionId, await getDb());
 }
 
 export async function redeemGiftCard(principal: AppPrincipal, input: RedeemGiftCardInput): Promise<DeliveredGiftCard> {
   const config = getRuntimeConfig();
   const issuer = assertConfiguredIssuer(input.issuer);
   const denominationPaise = assertSqlPaise(BigInt(input.denominationPaise), "INVALID_DENOMINATION");
+  const idempotencyKey = input.idempotencyKey.trim();
+  if (idempotencyKey.length === 0 || idempotencyKey.length > 200) throw new Error("INVALID_IDEMPOTENCY_KEY");
   if (
     denominationPaise < BigInt(config.minimumRedemptionPaise) ||
     denominationPaise > BigInt(config.maximumRedemptionPaise)
@@ -140,6 +233,18 @@ export async function redeemGiftCard(principal: AppPrincipal, input: RedeemGiftC
 
   return db.transaction(async (tx) => {
     await tx.execute(sql.raw("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"));
+
+    const existingRedemption = (
+      await tx
+        .select({ id: redemptions.id, amountPaise: redemptions.amountPaise, status: redemptions.status })
+        .from(redemptions)
+        .where(and(eq(redemptions.userId, principal.userId), eq(redemptions.idempotencyKey, idempotencyKey)))
+    )[0];
+    if (existingRedemption) {
+      if (existingRedemption.amountPaise !== denominationPaise) throw new Error("REDEMPTION_IDEMPOTENCY_COLLISION");
+      if (existingRedemption.status !== "delivered") throw new Error("REDEMPTION_IN_PROGRESS");
+      return getDeliveredGiftCardById(principal, existingRedemption.id, tx);
+    }
 
     // 1. Verify user balance
     let balance = (
@@ -176,11 +281,30 @@ export async function redeemGiftCard(principal: AppPrincipal, input: RedeemGiftC
 
     // Mark inventory item reserved
     await tx.update(giftCardInventory).set({ status: "reserved" }).where(eq(giftCardInventory.id, selectedItem.id));
+    await appendTransactionEvent(
+      {
+        eventKey: `gift-card:${selectedItem.id}:reserved`,
+        aggregateType: "gift_card",
+        aggregateId: selectedItem.id,
+        eventType: "GIFT_CARD_RESERVED",
+        userId: principal.userId,
+        payload: {
+          giftCardId: selectedItem.id,
+          redemptionId,
+          issuer: selectedItem.issuer,
+          denominationPaise: selectedItem.denominationPaise.toString(),
+          status: "reserved",
+        },
+        occurredAt: now,
+      },
+      tx,
+    );
 
     // Record redemption
     await tx.insert(redemptions).values({
       id: redemptionId,
       userId: principal.userId,
+      idempotencyKey,
       amountPaise: denominationPaise,
       status: "reserved",
       requestedAt: now,
@@ -192,51 +316,107 @@ export async function redeemGiftCard(principal: AppPrincipal, input: RedeemGiftC
       redemptionId,
       giftCardId: selectedItem.id,
     });
+    await appendTransactionEvent(
+      {
+        eventKey: `redemption:${redemptionId}:reserved`,
+        aggregateType: "redemption",
+        aggregateId: redemptionId,
+        eventType: "REDEMPTION_RESERVED",
+        userId: principal.userId,
+        payload: {
+          redemptionId,
+          userId: principal.userId,
+          amountPaise: denominationPaise.toString(),
+          issuer,
+          giftCardId: selectedItem.id,
+          status: "reserved",
+        },
+        occurredAt: now,
+      },
+      tx,
+    );
 
     // Record ledger reservation
-    await appendLedgerMutation({
-      idempotencyKey: `redemption:${redemptionId}:reserved`,
-      userId: principal.userId,
-      kind: "REDEMPTION_RESERVED",
-      referenceType: "redemption",
-      referenceId: redemptionId,
-      redeemableDeltaPaise: -denominationPaise,
-      reservedDeltaPaise: denominationPaise,
-    });
+    await appendLedgerMutation(
+      {
+        idempotencyKey: `redemption:${redemptionId}:reserved`,
+        userId: principal.userId,
+        kind: "REDEMPTION_RESERVED",
+        referenceType: "redemption",
+        referenceId: redemptionId,
+        redeemableDeltaPaise: -denominationPaise,
+        reservedDeltaPaise: denominationPaise,
+      },
+      tx,
+    );
 
     // 3. Decrypt Code and PIN
-    let code: string;
-    let pin: string | undefined;
-    try {
-      const codePayload = JSON.parse(
-        Buffer.from(selectedItem.codeCiphertext).toString("utf8"),
-      ) as EncryptedGiftCardSecret;
-      code = decryptGiftCardSecret(codePayload, key);
-
-      if (selectedItem.pinCiphertext) {
-        const pinPayload = JSON.parse(
-          Buffer.from(selectedItem.pinCiphertext).toString("utf8"),
-        ) as EncryptedGiftCardSecret;
-        pin = decryptGiftCardSecret(pinPayload, key);
-      }
-    } catch {
-      throw new Error("GIFT_CARD_DECRYPTION_FAILED");
-    }
+    const delivered = decryptDeliveredItem(
+      {
+        redemptionId,
+        issuer: selectedItem.issuer,
+        denominationPaise: selectedItem.denominationPaise,
+        codeCiphertext: selectedItem.codeCiphertext,
+        pinCiphertext: selectedItem.pinCiphertext,
+        deliveredAt: now,
+      },
+      key,
+    );
 
     // 4. Complete Delivery
     await tx.update(redemptions).set({ status: "delivered", updatedAt: now }).where(eq(redemptions.id, redemptionId));
 
     await tx.update(giftCardInventory).set({ status: "delivered" }).where(eq(giftCardInventory.id, selectedItem.id));
+    await appendTransactionEvent(
+      {
+        eventKey: `gift-card:${selectedItem.id}:delivered`,
+        aggregateType: "gift_card",
+        aggregateId: selectedItem.id,
+        eventType: "GIFT_CARD_DELIVERED",
+        userId: principal.userId,
+        payload: {
+          giftCardId: selectedItem.id,
+          redemptionId,
+          issuer: selectedItem.issuer,
+          denominationPaise: selectedItem.denominationPaise.toString(),
+          status: "delivered",
+        },
+        occurredAt: now,
+      },
+      tx,
+    );
+    await appendTransactionEvent(
+      {
+        eventKey: `redemption:${redemptionId}:delivered`,
+        aggregateType: "redemption",
+        aggregateId: redemptionId,
+        eventType: "REDEMPTION_DELIVERED",
+        userId: principal.userId,
+        payload: {
+          redemptionId,
+          userId: principal.userId,
+          amountPaise: denominationPaise.toString(),
+          issuer,
+          giftCardId: selectedItem.id,
+          status: "delivered",
+        },
+        occurredAt: now,
+      },
+      tx,
+    );
 
-    await appendLedgerMutation({
-      idempotencyKey: `redemption:${redemptionId}:delivered`,
-      userId: principal.userId,
-      kind: "REDEMPTION_DELIVERED",
-      referenceType: "redemption",
-      referenceId: redemptionId,
-      reservedDeltaPaise: -denominationPaise,
-      redeemedDeltaPaise: denominationPaise,
-    });
+    await appendLedgerMutation(
+      {
+        idempotencyKey: `redemption:${redemptionId}:delivered`,
+        userId: principal.userId,
+        kind: "REDEMPTION_DELIVERED",
+        referenceType: "redemption",
+        referenceId: redemptionId,
+        reservedDeltaPaise: -denominationPaise,
+        redeemedDeltaPaise: denominationPaise,
+      },
+      tx,
+    );
 
     // 5. Outbox Event
     await tx.insert(outboxMessages).values({
@@ -256,13 +436,6 @@ export async function redeemGiftCard(principal: AppPrincipal, input: RedeemGiftC
       createdAt: now,
     });
 
-    return {
-      redemptionId,
-      issuer: selectedItem.issuer,
-      denominationPaise,
-      code,
-      pin,
-      deliveredAt: now.toISOString(),
-    };
+    return delivered;
   });
 }
