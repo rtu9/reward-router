@@ -8,6 +8,25 @@ export function rewardSplit(grossCommissionPaise: number, platformFeeBps: number
   const userRewardPaise = Math.floor((grossCommissionPaise * (10_000 - platformFeeBps)) / 10_000);
   return { grossCommissionPaise, userRewardPaise, platformFeePaise: grossCommissionPaise - userRewardPaise };
 }
+
+export function rewardSplitBigInt(grossCommissionPaise: bigint, platformFeeBps: number) {
+  if (grossCommissionPaise < 0n) throw new Error("INVALID_COMMISSION");
+  if (!Number.isInteger(platformFeeBps) || platformFeeBps < 0 || platformFeeBps > 10_000)
+    throw new Error("INVALID_PLATFORM_FEE");
+  const platformFeePaise = (grossCommissionPaise * BigInt(platformFeeBps)) / 10_000n;
+  return {
+    grossCommissionPaise,
+    userRewardPaise: grossCommissionPaise - platformFeePaise,
+    platformFeePaise,
+  };
+}
+
+export function capRewardPaise(rewardPaise: bigint, maxCashbackPaise: bigint | null | undefined) {
+  if (rewardPaise < 0n) throw new Error("INVALID_REWARD");
+  if (maxCashbackPaise === null || maxCashbackPaise === undefined) return rewardPaise;
+  if (maxCashbackPaise <= 0n) throw new Error("INVALID_MAX_CASHBACK");
+  return rewardPaise > maxCashbackPaise ? maxCashbackPaise : rewardPaise;
+}
 export function assertPositivePaise(value: number, code = "INVALID_AMOUNT") {
   if (!Number.isSafeInteger(value) || value <= 0) throw new Error(code);
 }

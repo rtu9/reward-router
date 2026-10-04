@@ -6,6 +6,7 @@ export interface ClickRecord {
   storeId: string;
   network: string;
   platformFeeBps: number;
+  maxCashbackPaise?: number;
   createdAt: string;
 }
 export interface AffiliateEvent {

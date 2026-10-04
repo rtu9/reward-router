@@ -85,6 +85,7 @@ describe.runIf(hasDb)("Durable Azure SQL / Drizzle Financial Flow", () => {
         incentivePermissionVerifiedAt: now.toISOString(),
         updatedAt: now.toISOString(),
       };
+      if (store.maxCashbackPaise === null) throw new Error("TEST_STORE_CAP_MISSING");
 
       await db.insert(stores).values({
         id: store.id,
