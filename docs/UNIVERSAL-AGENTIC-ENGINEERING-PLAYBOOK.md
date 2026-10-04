@@ -42,6 +42,8 @@ This playbook provides a **\*\*universal, project-agnostic engineering standard\
 
 │  6. Token-Efficient Agentic Synergy (One-shot piped audits, no loops)  │
 
+│  7. Strict Local Pre-Flight Validation (Zero wasted CI minutes)       │
+
 └────────────────────────────────────────────────────────────────────────┘
 
 \`\`\`
@@ -61,6 +63,10 @@ This playbook provides a **\*\*universal, project-agnostic engineering standard\
 4\. **\*\*Instant Dead-Code Elimination\*\***: Obsolete prototypes, superseded adapters, dead routes, and replaced mocks must be eradicated immediately in the same commit to keep the codebase clean, lean, and auditable.
 
 5\. **\*\*Direct-in-Production Verification\*\***: Localhost does not prove production readiness. Real authenticated browser agents must inspect deployed systems end-to-end against live CDNs, reverse proxies, and third-party OAuth providers.
+
+6\. **\*\*Token-Efficient Agentic Synergy\*\***: Structure agent tool usage and audits for maximum token efficiency and deterministic output without unconstrained polling or infinite loops.
+
+7\. **\*\*Strict Local Validation Before Push (Zero Wasted CI Minutes)\*\***: Remote CI minutes and runner budgets are strictly limited. Agents must never use remote CI/CD pipelines as an iterative debugging tool. Commits may only be pushed to remote branches after comprehensive local verification—including linter, formatter, type checker, unit tests, and production build—has completed and passed with zero errors on our side.
 
 
 
@@ -478,6 +484,20 @@ Every code increment must pass all four quality gates before production merge:
 
 
 
+**###** **5.1 Push Gate & Local Pre-Flight Validation Contract**
+
+Autonomous agents and engineering teams must execute all local quality gates before initiating a \`git push\` to remote repositories. Pushing broken, incomplete, or unvalidated code wastes precious CI runner minutes, creates unnecessary pipeline congestion, and breaks team collaboration flow.
+
+**\*\*The Pre-Push Verification Checklist\*\***:
+1. **\*\*Code Hygiene & Linter\*\***: Execute static linter and formatting checks (\`npm run check\`) with zero errors.
+2. **\*\*Strict Type Checking\*\***: Execute compiler verification (\`npm run typecheck\` / \`tsc --noEmit\`) with zero type errors.
+3. **\*\*Test Suite Execution\*\***: Execute domain and unit tests (\`npm test\`) with zero failures.
+4. **\*\*Production Compilation\*\***: Execute production bundle build (\`npm run build\`) cleanly without warnings or serialization faults.
+
+**\*\*Rule\*\***: Remote CI/CD is an immutable audit and deployment gate for verified code, never an iterative debugging sandbox. Fix all root causes locally on our side before pushing.
+
+
+
 **---**
 
 
@@ -701,6 +721,8 @@ jobs:
 2\. **\*\*Strict Concurrency Queues\*\***: Use \`concurrency: production_deploy\` with \`cancel-in-progress: false\` to ensure atomic, non-overlapping migrations and deployments.
 
 3\. **\*\*Ephemeral Preview Deployments\*\***: Use pull request previews to test isolated changes before merging into the production branch.
+
+4\. **\*\*Strict Local Validation Before Push (CI Minute Conservation)\*\***: CI minutes are strictly capped. Never push code to trigger CI until all local gates (`check`, `typecheck`, `test`, `build`) have passed cleanly on our side.
 
 
 
