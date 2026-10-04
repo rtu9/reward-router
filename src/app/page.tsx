@@ -5,7 +5,7 @@ export default function HomePage() {
     <div className="space-y-12">
       <section className="rounded-3xl bg-base-100 p-8 shadow-sm md:p-14">
         <div className="max-w-3xl">
-          <div className="badge badge-outline mb-5">100% affiliate reward while sustainable</div>
+          <div className="badge badge-outline mb-5">Transparent affiliate rewards</div>
           <h1 className="text-4xl font-bold tracking-tight md:text-6xl">
             The affiliate commission received for your order, returned transparently.
           </h1>
