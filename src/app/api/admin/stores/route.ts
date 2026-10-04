@@ -6,6 +6,7 @@ import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { createStoreRepository } from "@/lib/repository";
 import type { StoreRecord } from "@/lib/repository/types";
 import { readRequestBody } from "@/lib/request-body";
+import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const parameterPattern = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -72,6 +73,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requirePrincipal("admin");
+    assertSameOrigin(request);
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
     const store = validateStore(JSON.parse(raw) as unknown);
     return Response.json(await createStoreRepository().upsertStore(store), { status: 201 });
@@ -82,9 +84,11 @@ export async function POST(request: Request) {
         ? 401
         : message === "AUTHORIZATION_REQUIRED"
           ? 403
-          : message.startsWith("INVALID_")
-            ? 400
-            : 500;
+          : isSameOriginError(error)
+            ? 403
+            : message.startsWith("INVALID_")
+              ? 400
+              : 500;
     return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }

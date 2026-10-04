@@ -4,6 +4,7 @@ import { listUserRedemptions, type RedeemGiftCardInput, redeemGiftCard } from "@
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { listAvailableGiftCardInventory } from "@/lib/inventory-service";
 import { readRequestBody } from "@/lib/request-body";
+import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
 export async function GET() {
   try {
@@ -38,6 +39,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const principal = await requirePrincipal("authenticated");
+    assertSameOrigin(request);
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
     const body = JSON.parse(raw) as Record<string, unknown>;
 
@@ -82,14 +84,16 @@ export async function POST(request: Request) {
     const status =
       message === "AUTHENTICATION_REQUIRED"
         ? 401
-        : message === "INSUFFICIENT_REDEEMABLE_BALANCE" ||
-            message === "INVALID_REDEMPTION_RANGE" ||
-            message === "UNSUPPORTED_REWARD_ISSUER" ||
-            message.startsWith("INVALID_")
-          ? 400
-          : message === "NO_INVENTORY_AVAILABLE"
-            ? 404
-            : 500;
+        : isSameOriginError(error)
+          ? 403
+          : message === "INSUFFICIENT_REDEEMABLE_BALANCE" ||
+              message === "INVALID_REDEMPTION_RANGE" ||
+              message === "UNSUPPORTED_REWARD_ISSUER" ||
+              message.startsWith("INVALID_")
+            ? 400
+            : message === "NO_INVENTORY_AVAILABLE"
+              ? 404
+              : 500;
 
     return Response.json({ ok: false, error: sanitizeErrorMessage(error, "REDEMPTION_FAILED") }, { status });
   }

@@ -79,6 +79,7 @@ function createAuthInstance() {
     },
     secret: runtime.betterAuthSecret,
     session: { modelName: "auth_sessions" },
+    trustedOrigins: [runtime.appUrl],
     socialProviders: {
       microsoft: {
         clientId: runtime.microsoftClientId,

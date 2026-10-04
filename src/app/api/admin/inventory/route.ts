@@ -3,6 +3,7 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import { type AddGiftCardItemInput, addGiftCardInventoryBatch, getInventorySummary } from "@/lib/gift-card-service";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { readRequestBody } from "@/lib/request-body";
+import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
 export async function GET() {
   try {
@@ -29,6 +30,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requirePrincipal("admin");
+    assertSameOrigin(request);
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
 
     const body = JSON.parse(raw) as { items?: unknown[] };
@@ -67,9 +69,11 @@ export async function POST(request: Request) {
         ? 401
         : message === "AUTHORIZATION_REQUIRED"
           ? 403
-          : message === "UNSUPPORTED_REWARD_ISSUER" || message.startsWith("INVALID_") || message.startsWith("EMPTY_")
-            ? 400
-            : 500;
+          : isSameOriginError(error)
+            ? 403
+            : message === "UNSUPPORTED_REWARD_ISSUER" || message.startsWith("INVALID_") || message.startsWith("EMPTY_")
+              ? 400
+              : 500;
     return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }

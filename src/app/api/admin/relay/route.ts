@@ -6,6 +6,7 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { createOutboxDispatchHandler } from "@/lib/outbox-dispatch";
 import { pollAndRelayBatch } from "@/lib/outbox-relay";
+import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
 export async function GET() {
   try {
@@ -45,9 +46,10 @@ export async function GET() {
   }
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     await requirePrincipal("admin");
+    assertSameOrigin(request);
     const runtime = getRuntimeConfig();
 
     const result = await pollAndRelayBatch({
@@ -68,7 +70,12 @@ export async function POST() {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "REQUEST_FAILED";
-    const status = message === "AUTHENTICATION_REQUIRED" ? 401 : message === "AUTHORIZATION_REQUIRED" ? 403 : 500;
+    const status =
+      message === "AUTHENTICATION_REQUIRED"
+        ? 401
+        : message === "AUTHORIZATION_REQUIRED" || isSameOriginError(error)
+          ? 403
+          : 500;
     return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }

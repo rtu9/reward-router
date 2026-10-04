@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const proxyConfig = {
+export const config = {
   matcher: [
     "/dashboard/:path*",
     "/orders/:path*",

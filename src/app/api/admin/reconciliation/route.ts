@@ -3,6 +3,7 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { ingestSettlementBatch, listReconciliationCases, type SettlementRecord } from "@/lib/reconciliation-service";
 import { readRequestBody } from "@/lib/request-body";
+import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
 export async function GET() {
   try {
@@ -33,6 +34,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requirePrincipal("admin");
+    assertSameOrigin(request);
     const raw = await readRequestBody(request, getRuntimeConfig().maxRequestBodyBytes);
 
     const body = JSON.parse(raw) as { network?: unknown; records?: unknown[] };
@@ -78,9 +80,11 @@ export async function POST(request: Request) {
         ? 401
         : message === "AUTHORIZATION_REQUIRED"
           ? 403
-          : message.startsWith("INVALID_")
-            ? 400
-            : 500;
+          : isSameOriginError(error)
+            ? 403
+            : message.startsWith("INVALID_")
+              ? 400
+              : 500;
     return Response.json({ error: sanitizeErrorMessage(error, "REQUEST_FAILED") }, { status });
   }
 }
