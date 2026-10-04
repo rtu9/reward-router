@@ -11,21 +11,31 @@ jobs:
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          ACCEPT_EULA: Y
-          MSSQL_SA_PASSWORD: "CiSql2026!StrongPassword"
-        ports:
-          - 1433:1433
     env:
       CI: "true"
-      CI_AUTH_TESTING: "true"
       NEXT_TELEMETRY_DISABLED: "1"
-      DATABASE_URL: "Server=127.0.0.1,1433;Database=reward_router_ci;User Id=sa;Password=CiSql2026!StrongPassword;Encrypt=true;TrustServerCertificate=true"
-      CI_SQL_MASTER_URL: "Server=127.0.0.1,1433;Database=master;User Id=sa;Password=CiSql2026!StrongPassword;Encrypt=true;TrustServerCertificate=true"
-      GIFT_CARD_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      APP_PORT: "3108"
+      APP_URL: "http://127.0.0.1:3108"
+      BETTER_AUTH_DB_POOL_MAX: ${{ vars.BETTER_AUTH_DB_POOL_MAX }}
+      BETTER_AUTH_DB_POOL_MIN: ${{ vars.BETTER_AUTH_DB_POOL_MIN }}
+      CI_SQL_SERVER_HOST: "127.0.0.1"
+      DEFAULT_PLATFORM_FEE_BPS: ${{ vars.DEFAULT_PLATFORM_FEE_BPS }}
+      AFFILIATE_WEBHOOK_MAX_AGE_SECONDS: ${{ vars.AFFILIATE_WEBHOOK_MAX_AGE_SECONDS }}
+      MINIMUM_REDEMPTION_PAISE: ${{ vars.MINIMUM_REDEMPTION_PAISE }}
+      MAXIMUM_REDEMPTION_PAISE: ${{ vars.MAXIMUM_REDEMPTION_PAISE }}
+      RECONCILIATION_BATCH_SIZE: ${{ vars.RECONCILIATION_BATCH_SIZE }}
+      ACCOUNT_HISTORY_LIMIT: ${{ vars.ACCOUNT_HISTORY_LIMIT }}
+      MAX_REQUEST_BODY_BYTES: ${{ vars.MAX_REQUEST_BODY_BYTES }}
+      RELAY_BATCH_SIZE: ${{ vars.RELAY_BATCH_SIZE }}
+      OUTBOX_LEASE_DURATION_SECONDS: ${{ vars.OUTBOX_LEASE_DURATION_SECONDS }}
+      OUTBOX_MAX_ATTEMPTS: ${{ vars.OUTBOX_MAX_ATTEMPTS }}
+      OUTBOX_BACKOFF_MULTIPLIER_SECONDS: ${{ vars.OUTBOX_BACKOFF_MULTIPLIER_SECONDS }}
+      MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+      MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+      MICROSOFT_TENANT_ID: ${{ secrets.MICROSOFT_TENANT_ID }}
+      MSSQL_PORT: "1433"
+      REWARD_ROUTER_BASE_URL: "http://127.0.0.1:3108"
+      REWARD_ISSUER: ${{ vars.REWARD_ISSUER }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,20 +44,28 @@ jobs:
           cache: npm
       - run: npm install --global npm@10.9.2 --no-audit --no-fund
       - run: npm ci --ignore-scripts --legacy-peer-deps
-      - run: npm run db:prepare:ci
-      - run: npm run db:migrate
-      - name: Create the single CI identity and principals
+      - name: Generate ephemeral Compose credentials
         shell: bash
-        run: npm run --silent ci:create-identity >> "$GITHUB_ENV"
+        run: |
+          db_password="Aa1!$(openssl rand -hex 24)"
+          auth_secret="$(openssl rand -base64 32 | tr -d '\n')"
+          gift_card_key="$(openssl rand -base64 32 | tr -d '\n')"
+          {
+            echo "MSSQL_SA_PASSWORD=$db_password"
+            echo "BETTER_AUTH_SECRET=$auth_secret"
+            echo "GIFT_CARD_ENCRYPTION_KEY=$gift_card_key"
+            echo "DATABASE_URL=Server=127.0.0.1,1433;Database=reward_router_ci;User Id=sa;Password=$db_password;Encrypt=true;TrustServerCertificate=true"
+            echo "CI_SQL_MASTER_URL=Server=127.0.0.1,1433;Database=master;User Id=sa;Password=$db_password;Encrypt=true;TrustServerCertificate=true"
+          } >> "$GITHUB_ENV"
       - run: npm run db:check
       - run: npm run check
       - run: npm run typecheck
-      - run: npm run test:coverage
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
-        env:
-          APP_URL: https://ci.example.invalid
       - run: npx playwright install --with-deps chromium
+      - name: Start the parity Compose environment
+        run: docker compose up --detach --build --wait
+      - run: npm test
       - name: Execute deterministic browser journeys - repeat 1
         run: npm run test:e2e
       - name: Execute deterministic browser journeys - repeat 2
@@ -61,3 +79,6 @@ jobs:
             test-results/
             playwright-report/
           retention-days: 1
+      - name: Stop the parity Compose environment
+        if: always()
+        run: docker compose down --volumes

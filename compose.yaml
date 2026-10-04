@@ -1,0 +1,86 @@
+services:
+  floci-az:
+    image: floci/floci-az:0.13.0
+    ports:
+      - "4577:4577"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_AZ_STORAGE_MODE: memory
+      FLOCI_AZ_SERVICES_DOCKER_NETWORK: reward-router-local
+    networks:
+      - reward-router-local
+
+  reward-router-sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set}"
+    ports:
+      - "${MSSQL_PORT:?MSSQL_PORT must be set}:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/bin/bash -c '</dev/tcp/localhost/1433'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - reward-router-local
+
+  reward-router-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    env_file:
+      - path: .env.compose.local
+        required: false
+    depends_on:
+      reward-router-sql:
+        condition: service_healthy
+      floci-az:
+        condition: service_started
+    environment:
+      APP_URL: "${APP_URL:?APP_URL must be set}"
+      BETTER_AUTH_DB_POOL_MAX: "${BETTER_AUTH_DB_POOL_MAX:?BETTER_AUTH_DB_POOL_MAX must be set}"
+      BETTER_AUTH_DB_POOL_MIN: "${BETTER_AUTH_DB_POOL_MIN:?BETTER_AUTH_DB_POOL_MIN must be set}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set}"
+      CI: "true"
+      CI_SQL_MASTER_URL: "Server=reward-router-sql,1433;Database=master;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=true;TrustServerCertificate=true"
+      CI_SQL_SERVER_HOST: reward-router-sql
+      DATABASE_URL: "Server=reward-router-sql,1433;Database=reward_router_ci;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=true;TrustServerCertificate=true"
+      DEFAULT_PLATFORM_FEE_BPS: "${DEFAULT_PLATFORM_FEE_BPS:?DEFAULT_PLATFORM_FEE_BPS must be set}"
+      AFFILIATE_WEBHOOK_MAX_AGE_SECONDS: "${AFFILIATE_WEBHOOK_MAX_AGE_SECONDS:?AFFILIATE_WEBHOOK_MAX_AGE_SECONDS must be set}"
+      MINIMUM_REDEMPTION_PAISE: "${MINIMUM_REDEMPTION_PAISE:?MINIMUM_REDEMPTION_PAISE must be set}"
+      MAXIMUM_REDEMPTION_PAISE: "${MAXIMUM_REDEMPTION_PAISE:?MAXIMUM_REDEMPTION_PAISE must be set}"
+      RECONCILIATION_BATCH_SIZE: "${RECONCILIATION_BATCH_SIZE:?RECONCILIATION_BATCH_SIZE must be set}"
+      ACCOUNT_HISTORY_LIMIT: "${ACCOUNT_HISTORY_LIMIT:?ACCOUNT_HISTORY_LIMIT must be set}"
+      MAX_REQUEST_BODY_BYTES: "${MAX_REQUEST_BODY_BYTES:?MAX_REQUEST_BODY_BYTES must be set}"
+      RELAY_BATCH_SIZE: "${RELAY_BATCH_SIZE:?RELAY_BATCH_SIZE must be set}"
+      OUTBOX_LEASE_DURATION_SECONDS: "${OUTBOX_LEASE_DURATION_SECONDS:?OUTBOX_LEASE_DURATION_SECONDS must be set}"
+      OUTBOX_MAX_ATTEMPTS: "${OUTBOX_MAX_ATTEMPTS:?OUTBOX_MAX_ATTEMPTS must be set}"
+      OUTBOX_BACKOFF_MULTIPLIER_SECONDS: "${OUTBOX_BACKOFF_MULTIPLIER_SECONDS:?OUTBOX_BACKOFF_MULTIPLIER_SECONDS must be set}"
+      GIFT_CARD_ENCRYPTION_KEY: "${GIFT_CARD_ENCRYPTION_KEY:?GIFT_CARD_ENCRYPTION_KEY must be set}"
+      MICROSOFT_CLIENT_ID: "${MICROSOFT_CLIENT_ID:?MICROSOFT_CLIENT_ID must be set}"
+      MICROSOFT_CLIENT_SECRET: "${MICROSOFT_CLIENT_SECRET:?MICROSOFT_CLIENT_SECRET must be set}"
+      MICROSOFT_TENANT_ID: "${MICROSOFT_TENANT_ID-}"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+      NODE_ENV: test
+      PORT: 3108
+      REWARD_ISSUER: "${REWARD_ISSUER:?REWARD_ISSUER must be set}"
+    ports:
+      - "${APP_PORT:?APP_PORT must be set}:3108"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3108/api/health').then((response) => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - reward-router-local
+
+networks:
+  reward-router-local:
+    name: reward-router-local

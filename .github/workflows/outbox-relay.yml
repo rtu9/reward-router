@@ -4,11 +4,6 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
-    inputs:
-      batch_size:
-        description: "Number of outbox messages to process"
-        required: false
-        default: "50"
 
 concurrency:
   group: outbox_relay
@@ -32,5 +27,15 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NODE_ENV: production
-          RELAY_BATCH_SIZE: ${{ inputs.batch_size || '50' }}
+          DEFAULT_PLATFORM_FEE_BPS: ${{ vars.DEFAULT_PLATFORM_FEE_BPS }}
+          MINIMUM_REDEMPTION_PAISE: ${{ vars.MINIMUM_REDEMPTION_PAISE }}
+          MAXIMUM_REDEMPTION_PAISE: ${{ vars.MAXIMUM_REDEMPTION_PAISE }}
+          RECONCILIATION_BATCH_SIZE: ${{ vars.RECONCILIATION_BATCH_SIZE }}
+          ACCOUNT_HISTORY_LIMIT: ${{ vars.ACCOUNT_HISTORY_LIMIT }}
+          MAX_REQUEST_BODY_BYTES: ${{ vars.MAX_REQUEST_BODY_BYTES }}
+          RELAY_BATCH_SIZE: ${{ vars.RELAY_BATCH_SIZE }}
+          OUTBOX_LEASE_DURATION_SECONDS: ${{ vars.OUTBOX_LEASE_DURATION_SECONDS }}
+          OUTBOX_MAX_ATTEMPTS: ${{ vars.OUTBOX_MAX_ATTEMPTS }}
+          OUTBOX_BACKOFF_MULTIPLIER_SECONDS: ${{ vars.OUTBOX_BACKOFF_MULTIPLIER_SECONDS }}
+          RELAY_LOCK_OWNER: scheduler-worker-${{ github.run_id }}
         run: npx tsx scripts/run-outbox-relay.ts

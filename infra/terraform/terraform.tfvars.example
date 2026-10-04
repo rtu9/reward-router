@@ -1,0 +1,46 @@
+resource_group_name = "REPLACE_WITH_OPERATOR_RESOURCE_GROUP"
+location            = "REPLACE_WITH_OPERATOR_REGION"
+
+sql_server_name     = "REPLACE_WITH_GLOBALLY_UNIQUE_SQL_SERVER"
+sql_database_name   = "REPLACE_WITH_DATABASE_NAME"
+sql_admin_login     = "REPLACE_WITH_SQL_ADMIN_LOGIN"
+sql_admin_password  = "REPLACE_WITH_SECRET_STORE_VALUE"
+sql_sku_name        = "REPLACE_WITH_OPERATOR_SQL_SKU"
+sql_auto_pause_delay_in_minutes = 60
+sql_min_capacity    = 0.5
+sql_max_size_gb     = 32
+sql_storage_account_type = "Local"
+
+static_web_app_name = "REPLACE_WITH_STATIC_WEB_APP_NAME"
+application_insights_name = "REPLACE_WITH_APPLICATION_INSIGHTS_NAME"
+log_analytics_workspace_name = "REPLACE_WITH_LOG_ANALYTICS_WORKSPACE_NAME"
+log_analytics_sku = "REPLACE_WITH_OPERATOR_LOG_ANALYTICS_SKU"
+log_analytics_retention_in_days = 30
+app_url             = "https://REPLACE_WITH_OPERATOR_HOST"
+database_url        = "Server=REPLACE_WITH_SQL_FQDN,1433;Database=REPLACE_WITH_DATABASE_NAME;User Id=REPLACE_WITH_SQL_ADMIN_LOGIN;Password=REPLACE_WITH_SECRET_STORE_VALUE;Encrypt=true;TrustServerCertificate=false"
+
+better_auth_secret  = "REPLACE_WITH_SECRET_STORE_VALUE"
+microsoft_client_id = "REPLACE_WITH_OPERATOR_MICROSOFT_CLIENT_ID"
+microsoft_client_secret = "REPLACE_WITH_SECRET_STORE_VALUE"
+microsoft_tenant_id = "REPLACE_WITH_OPERATOR_MICROSOFT_TENANT_ID"
+better_auth_db_pool_min = 0
+better_auth_db_pool_max = 10
+
+reward_issuer = "Amazon"
+affiliate_webhook_max_age_seconds = 300
+affiliate_webhook_secrets = {}
+default_platform_fee_bps = 0
+minimum_redemption_paise = 10000
+maximum_redemption_paise = 1000000
+reconciliation_batch_size = 100
+account_history_limit = 100
+max_request_body_bytes = 256000
+outbox_batch_size = 50
+outbox_lease_duration_seconds = 30
+outbox_max_attempts = 5
+outbox_backoff_multiplier_seconds = 5
+gift_card_encryption_key = "REPLACE_WITH_BASE64_32_BYTE_SECRET"
+
+tags = {
+  application = "reward-router"
+}

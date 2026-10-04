@@ -20,40 +20,41 @@ RewardRouter is an affiliate-reward platform. When a user clicks an outbound aff
 | ORM | Drizzle ORM (`drizzle-orm` 1.0.0-rc.4, `drizzle-kit` 1.0.0-rc.4) |
 | DB driver | `mssql` 12 (node-mssql / TDS) |
 | Database | Azure SQL Database (MSSQL) |
-| Host | Azure Static Web Apps (SWA) — East Asia |
-| Auth | **SWA built-in authentication via Microsoft Entra ID (Azure AD)**. No auth library in package.json. |
+| Host | Azure Static Web Apps, region supplied by Terraform operator configuration |
+| Auth | **BetterAuth with Microsoft OAuth and Azure SQL-backed sessions**. Application roles live in `app_user_roles`. |
 | Linter/Formatter | Biome 2 |
 | Test runner | Vitest 4 |
 | E2E | Playwright 1.63 |
 
-**No AI dependency. No BetterAuth, NextAuth, or MSAL library. No Prisma.**
+**No AI dependency. No NextAuth, MSAL, or Prisma. BetterAuth uses the official Kysely MSSQL adapter; Drizzle remains the application schema/query layer.**
 
 ---
 
 ## 3. Auth — how it actually works
 
-Auth is entirely infrastructure-managed by SWA. The application never issues or validates tokens.
+Authentication is application-managed by BetterAuth. Static Web Apps hosts the application but no longer injects identity headers or assigns application roles.
 
 ### Flow
-1. `staticwebapp.config.json` declares protected routes and allowed roles.
-2. When an unauthenticated user hits a protected route, SWA returns 401 — the config overrides this to redirect to `/.auth/login/aad?post_login_redirect_uri=.referrer`.
-3. After Entra authenticates the user, SWA injects an `x-ms-client-principal` header (base64-encoded JSON) on every request.
+1. `/api/auth/[...all]` exposes BetterAuth's handlers.
+2. The sign-in page starts Microsoft OAuth through BetterAuth and returns to a same-origin callback path.
+3. BetterAuth reads and validates the SQL-backed session cookie on protected requests.
+4. `src/proxy.ts` redirects unauthenticated requests to `/sign-in` and checks admin membership in `app_user_roles`.
 
 ### Application RBAC layer — `src/lib/auth.ts`
 
-- `getPrincipal()` decodes the `x-ms-client-principal` header from Next.js `headers()`.
+- `getPrincipal()` reads the BetterAuth session from Next.js `headers()` and synchronizes the application account.
 - `requirePrincipal(role)` throws `AUTHENTICATION_REQUIRED` or `AUTHORIZATION_REQUIRED`.
 - AppRole is either `"authenticated"` or `"admin"`.
-- There is a **CI-only bridge** that reads `x-ci-client-principal` when `CI=true && NODE_ENV!==production && CI_AUTH_TESTING=true`. Impossible to enable in production.
+- `AppPrincipal` and the `requirePrincipal()` signature are stable application contracts.
 
-### Route protection (staticwebapp.config.json)
+### Route protection (`src/proxy.ts`)
 
 - `/dashboard*`, `/orders*`, `/redeem*`, `/api/me`, `/api/redeem*` — require `authenticated`
 - `/admin*`, `/api/admin*` — require `admin`
-- 401 response overridden to redirect to AAD login; 403 rewritten to `/forbidden`
+- Unauthenticated page requests redirect to `/sign-in`; API requests receive a non-success response; non-admin pages rewrite to `/forbidden`.
 
 ### Admin role assignment
-Admin role is granted through the SWA Roles management API — not through the application code.
+Admin role is granted by an operator with `npm run admin:grant` after the BetterAuth user exists. The source of truth is the application `app_user_roles` table; there is no SWA Roles API dependency.
 
 ---
 
@@ -63,9 +64,11 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 
 | Table | Purpose |
 |---|---|
-| `app_users` | Identity record (userId from SWA principal, email) |
-| `stores` | Affiliate store catalog (slug, destination URL, network, tracking param, fee bps) |
-| `clicks` | Immutable click records with tracking token |
+| `app_users` | Application account record keyed by BetterAuth user ID and email |
+| `auth_users` / `auth_accounts` | BetterAuth user and Microsoft provider account records |
+| `auth_sessions` / `auth_verifications` | BetterAuth SQL-backed sessions and verification records |
+| `stores` | Affiliate store catalog (slug, destination URL, network, tracking param, verified permission, max cashback cap) |
+| `clicks` | Immutable click records with tracking token, fee snapshot, and max cashback snapshot |
 | `affiliate_events` | Raw affiliate network events (idempotent by network+providerEventId) |
 | `attribution_claims` | Click-to-order attribution (unique per network+externalOrderKey+componentKey) |
 | `merchant_orders` | Merchant orders derived from affiliate events |
@@ -86,7 +89,9 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 - All monetary values are integer **paise** (1 INR = 100 paise) stored as SQL BIGINT.
 - `src/lib/money.ts` — arithmetic helpers. Never use floats.
 - Platform fee: `DEFAULT_PLATFORM_FEE_BPS` env var (basis points, 0–10000).
+- Each enabled store has a positive `maxCashbackPaise` cap. The cap is snapshotted onto every click and limits the aggregate user reward across all conversion components for that tracked merchant order.
 - Minimum/maximum redemption: `MINIMUM_REDEMPTION_PAISE` / `MAXIMUM_REDEMPTION_PAISE`.
+- Initial redemption issuer: `REWARD_ISSUER=Amazon`. Inventory, availability, and delivery reject other issuers until an explicit product expansion.
 - Financial evidence is append-only. Balance projections are rebuildable from ledger deltas.
 - Post-redemption reversals: redeemable debited first; remainder creates explicit debt.
 - Unmatched, ambiguous, or unauthenticated affiliate events do NOT change any balance.
@@ -97,11 +102,12 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 
 | File | Responsibility |
 |---|---|
-| `auth.ts` | SWA principal decoding, `getPrincipal`, `requirePrincipal` |
+| `auth.ts` | BetterAuth session-to-`AppPrincipal` mapping, `getPrincipal`, `requirePrincipal` |
+| `auth-server.ts` | BetterAuth configuration, Microsoft OAuth, and Kysely MSSQL adapter |
 | `config/runtime.ts` | Runtime config from env vars, boot-time validation |
 | `domain.ts` | Pure domain types (no DB imports) |
 | `money.ts` | Integer paise arithmetic |
-| `account-service.ts` | User upsert on first authenticated request |
+| `account-service.ts` | User upsert on first authenticated request and DB role lookup |
 | `click-service.ts` | Click record creation + outbox row (atomic) |
 | `tracking-engine.ts` | Tracking token generation and lookup |
 | `attribution-service.ts` | Click-to-order attribution, collision guards |
@@ -172,15 +178,31 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 | Variable | Required | Description |
 |---|---|---|
 | `DATABASE_URL` | Yes | MSSQL connection string. Must include `Encrypt=true`. Must NOT include `TrustServerCertificate=true` in production. |
-| `GIFT_CARD_ENCRYPTION_KEY` | Yes | 32-byte hex key for AES-256-GCM gift card encryption. |
-| `DEFAULT_PLATFORM_FEE_BPS` | No | Platform fee in basis points (0–10000). Default: 0. |
-| `MINIMUM_REDEMPTION_PAISE` | No | Minimum redemption. Default: 10000 (Rs 100). |
-| `MAXIMUM_REDEMPTION_PAISE` | No | Maximum redemption. Default: 1000000 (Rs 10000). |
-| `RECONCILIATION_BATCH_SIZE` | No | Outbox relay batch size. Default: 100. |
-| `APP_URL` | No | Canonical base URL for absolute link generation. |
+| `GIFT_CARD_ENCRYPTION_KEY` | Yes | Base64-encoded 32-byte key for AES-256-GCM gift card encryption. |
+| `DEFAULT_PLATFORM_FEE_BPS` | Yes | Platform fee in basis points (0–10000). |
+| `MINIMUM_REDEMPTION_PAISE` | Yes | Minimum redemption amount. |
+| `MAXIMUM_REDEMPTION_PAISE` | Yes | Maximum redemption amount. |
+| `RECONCILIATION_BATCH_SIZE` | Yes | Maximum settlement reconciliation batch size. |
+| `ACCOUNT_HISTORY_LIMIT` | Yes | Maximum account order history returned per request. |
+| `MAX_REQUEST_BODY_BYTES` | Yes | Maximum accepted request body size. |
+| `RELAY_BATCH_SIZE` | Yes | Maximum outbox messages leased by one relay run. |
+| `OUTBOX_LEASE_DURATION_SECONDS` | Yes | Outbox lease duration. |
+| `OUTBOX_MAX_ATTEMPTS` | Yes | Maximum outbox attempts before dead-lettering. |
+| `OUTBOX_BACKOFF_MULTIPLIER_SECONDS` | Yes | Retry backoff multiplier for outbox delivery. |
+| `APP_URL` | Yes | Canonical HTTPS base URL for BetterAuth callbacks and absolute link generation. |
+| `BETTER_AUTH_SECRET` | Yes | Secret used to sign BetterAuth sessions. Store only in the deployment secret store. |
+| `MICROSOFT_CLIENT_ID` | Yes | Microsoft Entra application client ID. |
+| `MICROSOFT_CLIENT_SECRET` | Yes | Microsoft Entra application secret. |
+| `MICROSOFT_TENANT_ID` | No | Optional tenant restriction for Microsoft OAuth. |
+| `BETTER_AUTH_DB_POOL_MIN` | Yes | BetterAuth MSSQL pool minimum, operator-configured. |
+| `BETTER_AUTH_DB_POOL_MAX` | Yes | BetterAuth MSSQL pool maximum, operator-configured. |
+| `REWARD_ISSUER` | Yes | Initial gift-card issuer; set to `Amazon`. |
+| `AFFILIATE_WEBHOOK_MAX_AGE_SECONDS` | Yes | Maximum accepted age for signed affiliate webhooks. |
+| `AFFILIATE_WEBHOOK_SECRET_<NETWORK>` | When a network is enabled | HMAC secret for the normalized provider network name. |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | No | Azure App Insights telemetry. |
-| `CI` | Test only | Enables CI auth bridge when `true`. |
-| `CI_AUTH_TESTING` | Test only | Required alongside `CI` for CI auth bridge. |
+| `CI` | Test only | Enables ephemeral Compose database preparation. |
+| `CI_SQL_MASTER_URL` | Test only | Ephemeral Compose SQL master connection used to create the test database. |
+| `CI_SQL_SERVER_HOST` | Test only | Expected SQL host for the test database preparation guard. |
 
 ---
 
@@ -188,11 +210,11 @@ All tables are in Azure SQL via Drizzle. Money is stored as integer paise (BIGIN
 
 | Resource | Details |
 |---|---|
-| SWA | `reward-router-app`, resource group `reward-router-production`, East Asia |
-| Default hostname | `gray-island-042007700.5.azurestaticapps.net` |
-| Custom domain | `rewardrouter.riturajbasak.tech` (status: `Validating` — awaiting DNS records at registrar) |
-| Azure SQL | Connected via `DATABASE_URL` in SWA app settings |
-| App Insights | `reward-router-insights`, Log Analytics: `reward-router-workspace` |
+| Terraform | Canonical source under `infra/terraform`; existing Azure resources must be imported before apply |
+| SWA | Provisioned by `azurerm_static_web_app`; Terraform app settings contain BetterAuth, reward, and affiliate configuration |
+| Azure SQL | Provisioned by `azurerm_mssql_server`/`azurerm_mssql_database`; connected via `DATABASE_URL` |
+| Floci-az | Optional local ARM/Terraform compatibility module under `infra/terraform/floci`; Static Web Apps is not claimed as emulated |
+| App Insights | Terraform-managed names and workspace supplied by operator configuration |
 | Branch | `production-hardening-auth-rbac` (tracked by SWA deploy workflow) |
 
 ---
@@ -221,8 +243,8 @@ GitHub Actions workflows: `ci.yml`, `deploy.yml`, `codeql.yml`, `outbox-relay.ym
 
 ---
 
-## 15. Auth switch option (future)
+## 15. Runtime parity environment
 
-Current auth (SWA built-in / Entra) is zero-dependency but locks the app to Azure SWA.
+Local and CI runtime checks use `compose.yaml`, which starts Floci Azure, SQL Server 2022, and the production-built app container. The app container prepares the ephemeral database, applies Drizzle migrations, and serves on the configured app port. Playwright receives `REWARD_ROUTER_BASE_URL` and never starts a standalone Next.js process. Terraform does not replace this runtime parity path.
 
-If portability is needed, **BetterAuth** is recommended. See `docs/BETTERAUTH-MIGRATION-PROMPT.md` for the complete agent task prompt.
+The Compose file requires operator-provided values for SQL, BetterAuth, Microsoft OAuth, encryption, URL, pool, fee, and port settings. It contains no runtime secrets or dummy business records.
