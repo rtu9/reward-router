@@ -19,6 +19,8 @@ Use TypeScript/TSX/JSON/YAML/Bicep/Markdown. Keep changes modular, keep docs syn
 
 AI is not required for the product. Do not add an AI dependency or use any AI provider key unless a concrete product requirement is approved later.
 
+UI and typography hygiene: Do not use emojis anywhere in application code, components, copy, or user interface. Use clean SVG icons, semantic HTML, or tailored CSS indicators instead.
+
 ## Local integration environment override
 
 For this repository, all local integration, database, application, and browser testing must run through `floci-az`. Do not start a separate `next dev` process or a standalone MSSQL/SQL Server process/container outside the `floci-az` environment. Unit/static checks that do not require runtime services may run directly when appropriate.

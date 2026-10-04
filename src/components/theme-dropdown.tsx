@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 
 const THEMES = [
-  { id: "coffee", name: "Coffee", icon: "☕" },
-  { id: "dracula", name: "Dracula", icon: "🧛" },
-  { id: "dark", name: "Dark", icon: "🌙" },
-  { id: "light", name: "Light", icon: "☀️" },
-  { id: "cupcake", name: "Cupcake", icon: "🧁" },
-  { id: "retro", name: "Retro", icon: "📼" },
-  { id: "corporate", name: "Corporate", icon: "💼" },
-  { id: "business", name: "Business", icon: "👔" },
+  { id: "coffee", name: "Coffee" },
+  { id: "dracula", name: "Dracula" },
+  { id: "dark", name: "Dark" },
+  { id: "light", name: "Light" },
+  { id: "cupcake", name: "Cupcake" },
+  { id: "retro", name: "Retro" },
+  { id: "corporate", name: "Corporate" },
+  { id: "business", name: "Business" },
 ] as const;
 
 type ThemeId = (typeof THEMES)[number]["id"];
@@ -110,7 +110,11 @@ export function ThemeDropdown() {
                 onClick={() => selectTheme(theme.id)}
               >
                 <span className="flex items-center gap-2">
-                  <span aria-hidden="true">{theme.icon}</span>
+                  <span
+                    data-theme={theme.id}
+                    className="inline-block size-2.5 rounded-full bg-primary ring-1 ring-base-content/20"
+                    aria-hidden="true"
+                  />
                   <span>{theme.name}</span>
                 </span>
                 {isSelected && (
