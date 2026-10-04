@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   affiliateEvents,
@@ -13,7 +13,7 @@ import {
   settlementEvidence,
 } from "@/db/schema";
 import type { AffiliateStatus } from "@/lib/domain";
-import { rewardSplit } from "@/lib/money";
+import { capRewardPaise, rewardSplitBigInt } from "@/lib/money";
 import { appendLedgerMutation } from "@/lib/reward-ledger";
 
 export interface AffiliateEventInput {
@@ -43,7 +43,22 @@ export interface IngestionResult {
   redeemableRewardPaise?: bigint;
 }
 
+function componentRewardPaise(component: {
+  status: string;
+  pendingRewardPaise: bigint;
+  redeemableRewardPaise: bigint;
+}) {
+  return component.status === "pending" || component.status === "approved"
+    ? component.pendingRewardPaise
+    : component.status === "settled"
+      ? component.redeemableRewardPaise
+      : 0n;
+}
+
 export async function ingestAffiliateEvent(input: AffiliateEventInput): Promise<IngestionResult> {
+  if (input.status === "settled" && !input.settlementReference) {
+    throw new Error("MISSING_SETTLEMENT_REFERENCE");
+  }
   const db = await getDb();
   const eventPayload = {
     eventId: input.eventId,
@@ -64,6 +79,8 @@ export async function ingestAffiliateEvent(input: AffiliateEventInput): Promise<
   const occurredAt = new Date(input.occurredAt);
 
   return db.transaction(async (tx) => {
+    await tx.execute(sql.raw("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"));
+
     // 1. Validate Click
     const click = (await tx.select().from(clicks).where(eq(clicks.trackingToken, input.trackingToken)))[0];
     if (!click) {
@@ -224,8 +241,7 @@ export async function ingestAffiliateEvent(input: AffiliateEventInput): Promise<
 
     // 6. Calculate Reward Split and Deltas
     const commissionPaise = BigInt(input.commissionPaise);
-    const split = rewardSplit(Number(commissionPaise), click.platformFeeBps);
-    const userRewardPaise = BigInt(split.userRewardPaise);
+    const split = rewardSplitBigInt(commissionPaise, click.platformFeeBps);
 
     const existingComponent = (
       await tx
@@ -238,6 +254,24 @@ export async function ingestAffiliateEvent(input: AffiliateEventInput): Promise<
           ),
         )
     )[0];
+
+    let userRewardPaise = split.userRewardPaise;
+    if (click.maxCashbackPaise !== null) {
+      const components = await tx
+        .select({
+          id: conversionComponents.id,
+          status: conversionComponents.status,
+          pendingRewardPaise: conversionComponents.pendingRewardPaise,
+          redeemableRewardPaise: conversionComponents.redeemableRewardPaise,
+        })
+        .from(conversionComponents)
+        .where(eq(conversionComponents.orderId, order.id));
+      const rewardAlreadyAttributed = components
+        .filter((component) => component.id !== existingComponent?.id)
+        .reduce((total, component) => total + componentRewardPaise(component), 0n);
+      const remainingCap = click.maxCashbackPaise - rewardAlreadyAttributed;
+      userRewardPaise = remainingCap > 0n ? capRewardPaise(split.userRewardPaise, remainingCap) : 0n;
+    }
 
     const oldPending =
       existingComponent && (existingComponent.status === "pending" || existingComponent.status === "approved")
@@ -297,6 +331,14 @@ export async function ingestAffiliateEvent(input: AffiliateEventInput): Promise<
             ),
           )
       )[0];
+      if (
+        existingSettlement &&
+        (existingSettlement.evidenceHash !== payloadHash ||
+          existingSettlement.amountPaise !== commissionPaise ||
+          existingSettlement.settledAt.getTime() !== occurredAt.getTime())
+      ) {
+        throw new Error("SETTLEMENT_ID_COLLISION");
+      }
       if (!existingSettlement) {
         await tx.insert(settlementEvidence).values({
           id: randomUUID(),

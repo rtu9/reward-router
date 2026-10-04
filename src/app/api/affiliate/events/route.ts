@@ -21,6 +21,8 @@ function validateInput(raw: unknown): AffiliateEventInput {
   if (!validStatuses.includes(data.status as AffiliateStatus)) {
     throw new Error("INVALID_STATUS");
   }
+  const settlementReference = typeof data.settlementReference === "string" ? data.settlementReference : undefined;
+  if (data.status === "settled" && !settlementReference) throw new Error("INVALID_SETTLEMENT_REFERENCE");
 
   let salePaise: bigint;
   let commissionPaise: bigint;
@@ -57,7 +59,7 @@ function validateInput(raw: unknown): AffiliateEventInput {
     commissionPaise,
     orderedAt: typeof data.orderedAt === "string" ? data.orderedAt : undefined,
     occurredAt: data.occurredAt,
-    settlementReference: typeof data.settlementReference === "string" ? data.settlementReference : undefined,
+    settlementReference,
   };
 }
 
@@ -87,15 +89,17 @@ export async function POST(request: Request) {
       message === "INVALID_AFFILIATE_TIMESTAMP" ||
       message === "STALE_AFFILIATE_WEBHOOK"
         ? 401
-        : message.startsWith("MISSING_AFFILIATE_WEBHOOK_SECRET")
-          ? 503
-          : message.startsWith("INVALID_")
-            ? 400
-            : message === "UNMATCHED_CLICK"
-              ? 404
-              : message.endsWith("_COLLISION")
-                ? 409
-                : 503;
+        : message === "MISSING_SETTLEMENT_REFERENCE"
+          ? 400
+          : message.startsWith("MISSING_AFFILIATE_WEBHOOK_SECRET")
+            ? 503
+            : message.startsWith("INVALID_")
+              ? 400
+              : message === "UNMATCHED_CLICK"
+                ? 404
+                : message.endsWith("_COLLISION")
+                  ? 409
+                  : 503;
 
     return Response.json({ ok: false, error: sanitizeErrorMessage(error, "INGESTION_FAILED") }, { status });
   }

@@ -12,6 +12,7 @@ interface ConversionState {
   status: AffiliateEvent["status"];
   rewardPaise: number;
   userId: string;
+  merchantOrderId: string;
 }
 type RedemptionStatus = "reserved" | "released" | "delivered";
 interface RedemptionState {
@@ -73,6 +74,12 @@ export class TrackingEngine {
     if (!click.clickId || !click.trackingToken || !click.userId || !click.storeId || !click.network)
       throw new Error("INVALID_CLICK");
     rewardSplit(0, click.platformFeeBps);
+    if (
+      click.maxCashbackPaise !== undefined &&
+      (!Number.isSafeInteger(click.maxCashbackPaise) || click.maxCashbackPaise <= 0)
+    ) {
+      throw new Error("INVALID_MAX_CASHBACK");
+    }
     this.clicks.set(click.trackingToken, structuredClone(click));
   }
   ingest(event: AffiliateEvent) {
@@ -80,6 +87,7 @@ export class TrackingEngine {
     if (!click) throw new Error("UNMATCHED_CLICK");
     if (click.network !== event.network || click.storeId !== event.storeId) throw new Error("ATTRIBUTION_MISMATCH");
     if (!event.eventId || !event.conversionId || !event.merchantOrderId) throw new Error("INVALID_AFFILIATE_EVENT");
+    if (event.status === "settled" && !event.settlementReference) throw new Error("MISSING_SETTLEMENT_REFERENCE");
     const eventKey = `${event.network}:${event.eventId}`;
     const fingerprint = eventFingerprint(event);
     const oldFingerprint = this.eventFingerprints.get(eventKey);
@@ -93,13 +101,25 @@ export class TrackingEngine {
     const conversionOwner = this.conversionOwners.get(conversionKey);
     if (orderOwner && orderOwner !== click.userId) throw new Error("ORDER_ID_COLLISION");
     if (conversionOwner && conversionOwner !== click.userId) throw new Error("CONVERSION_ID_COLLISION");
-    const split = rewardSplit(event.commissionPaise, click.platformFeeBps);
     const oldState = this.components.get(conversionKey);
     if (oldState && oldState.userId !== click.userId) throw new Error("CONVERSION_ID_COLLISION");
+    const split = rewardSplit(event.commissionPaise, click.platformFeeBps);
+    const rewardAlreadyAttributed = [...this.components.values()]
+      .filter((state) => state.merchantOrderId === event.merchantOrderId && state !== oldState)
+      .reduce((total, state) => total + state.rewardPaise, 0);
+    const remainingCap =
+      click.maxCashbackPaise === undefined ? undefined : click.maxCashbackPaise - rewardAlreadyAttributed;
+    const userRewardPaise =
+      remainingCap === undefined
+        ? split.userRewardPaise
+        : remainingCap > 0
+          ? Math.min(split.userRewardPaise, remainingCap)
+          : 0;
     const nextState: ConversionState = {
       status: event.status,
-      rewardPaise: split.userRewardPaise,
+      rewardPaise: userRewardPaise,
       userId: click.userId,
+      merchantOrderId: event.merchantOrderId,
     };
     const pendingDelta = pendingAmount(nextState) - pendingAmount(oldState);
     const settledDelta = settledAmount(nextState) - settledAmount(oldState);

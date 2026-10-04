@@ -3,12 +3,14 @@ import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   balanceProjections,
+  clicks,
   conversionComponents,
   merchantOrders,
   outboxMessages,
   reconciliationCases,
   settlementEvidence,
 } from "@/db/schema";
+import { capRewardPaise, rewardSplitBigInt } from "@/lib/money";
 import { appendLedgerMutation } from "@/lib/reward-ledger";
 
 export interface SettlementRecord {
@@ -39,6 +41,9 @@ export async function ingestSettlementBatch(
   for (const record of records) {
     const settledAt = new Date(record.settledAt);
     const amountPaise = BigInt(record.amountPaise);
+    if (!record.settlementId || !record.externalOrderId) throw new Error("INVALID_SETTLEMENT_RECORD");
+    if (!Number.isFinite(settledAt.getTime())) throw new Error("INVALID_SETTLED_AT");
+    if (amountPaise <= 0n) throw new Error("INVALID_SETTLEMENT_AMOUNT");
     const evidenceHash = createHash("sha256")
       .update(
         JSON.stringify({
@@ -72,6 +77,21 @@ export async function ingestSettlementBatch(
         return;
       }
 
+      const click = (await tx.select().from(clicks).where(eq(clicks.id, order.clickId)))[0];
+      if (!click || (click.maxCashbackPaise !== null && click.maxCashbackPaise <= 0n)) {
+        await tx.insert(reconciliationCases).values({
+          id: randomUUID(),
+          userId: order.userId,
+          network,
+          reason: "MISSING_CLICK_EVIDENCE",
+          status: "unresolved",
+          evidenceHash,
+          updatedAt: now,
+        });
+        unresolvedCount += 1;
+        return;
+      }
+
       // Find matching component
       const components = await tx
         .select()
@@ -84,6 +104,33 @@ export async function ingestSettlementBatch(
               )
             : eq(conversionComponents.orderId, order.id),
         );
+
+      if (components.length === 0) {
+        await tx.insert(reconciliationCases).values({
+          id: randomUUID(),
+          userId: order.userId,
+          network,
+          reason: "UNMATCHED_SETTLEMENT_COMPONENT",
+          status: "unresolved",
+          evidenceHash,
+          updatedAt: now,
+        });
+        unresolvedCount += 1;
+        return;
+      }
+      if (!record.externalComponentId && components.length !== 1) {
+        await tx.insert(reconciliationCases).values({
+          id: randomUUID(),
+          userId: order.userId,
+          network,
+          reason: "AMBIGUOUS_SETTLEMENT_COMPONENT",
+          status: "unresolved",
+          evidenceHash,
+          updatedAt: now,
+        });
+        unresolvedCount += 1;
+        return;
+      }
 
       const component = components[0];
       if (!component) {
@@ -104,6 +151,19 @@ export async function ingestSettlementBatch(
         // Already settled, idempotent no-op
         return;
       }
+      if (component.status === "rejected") {
+        await tx.insert(reconciliationCases).values({
+          id: randomUUID(),
+          userId: order.userId,
+          network,
+          reason: "SETTLEMENT_FOR_REJECTED_COMPONENT",
+          status: "unresolved",
+          evidenceHash,
+          updatedAt: now,
+        });
+        unresolvedCount += 1;
+        return;
+      }
 
       // Record settlement evidence
       const existingEvidence = (
@@ -112,6 +172,25 @@ export async function ingestSettlementBatch(
           .from(settlementEvidence)
           .where(and(eq(settlementEvidence.network, network), eq(settlementEvidence.settlementId, record.settlementId)))
       )[0];
+
+      if (
+        existingEvidence &&
+        (existingEvidence.evidenceHash !== evidenceHash ||
+          existingEvidence.amountPaise !== amountPaise ||
+          existingEvidence.settledAt.getTime() !== settledAt.getTime())
+      ) {
+        await tx.insert(reconciliationCases).values({
+          id: randomUUID(),
+          userId: order.userId,
+          network,
+          reason: "SETTLEMENT_ID_COLLISION",
+          status: "unresolved",
+          evidenceHash,
+          updatedAt: now,
+        });
+        unresolvedCount += 1;
+        return;
+      }
 
       if (!existingEvidence) {
         await tx.insert(settlementEvidence).values({
@@ -124,8 +203,35 @@ export async function ingestSettlementBatch(
         });
       }
 
+      const orderComponents = await tx
+        .select()
+        .from(conversionComponents)
+        .where(eq(conversionComponents.orderId, order.id));
+      const rewardAlreadyAttributed = orderComponents
+        .filter((candidate) => candidate.id !== component.id)
+        .reduce(
+          (total, candidate) =>
+            total +
+            (candidate.status === "pending" || candidate.status === "approved"
+              ? candidate.pendingRewardPaise
+              : candidate.status === "settled"
+                ? candidate.redeemableRewardPaise
+                : 0n),
+          0n,
+        );
+      const split = rewardSplitBigInt(amountPaise, click.platformFeeBps);
+      const remainingCap =
+        click.maxCashbackPaise === null ? undefined : click.maxCashbackPaise - rewardAlreadyAttributed;
+      const settledRewardPaise =
+        remainingCap === undefined
+          ? split.userRewardPaise
+          : remainingCap > 0n
+            ? capRewardPaise(split.userRewardPaise, remainingCap)
+            : 0n;
+      const pendingDelta = -component.pendingRewardPaise;
+      const settledDelta = settledRewardPaise;
+
       // Update component
-      const settledRewardPaise = component.pendingRewardPaise;
       await tx
         .update(conversionComponents)
         .set({
@@ -137,12 +243,16 @@ export async function ingestSettlementBatch(
         })
         .where(eq(conversionComponents.id, component.id));
 
-      await tx.update(merchantOrders).set({ status: "settled", updatedAt: now }).where(eq(merchantOrders.id, order.id));
+      const allComponentsSettled = orderComponents.every(
+        (candidate) =>
+          candidate.id === component.id || candidate.status === "settled" || candidate.status === "rejected",
+      );
+      await tx
+        .update(merchantOrders)
+        .set({ status: allComponentsSettled ? "settled" : order.status, updatedAt: now })
+        .where(eq(merchantOrders.id, order.id));
 
       // Delta: pending decreases by pendingRewardPaise, redeemable increases
-      const pendingDelta = -settledRewardPaise;
-      const settledDelta = settledRewardPaise;
-
       // Check current debt
       let balance = (await tx.select().from(balanceProjections).where(eq(balanceProjections.userId, order.userId)))[0];
       if (!balance) {

@@ -7,6 +7,8 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import type { StoreRecord } from "@/lib/repository/types";
 
 export async function createTrackedDestination(principal: AppPrincipal, store: StoreRecord) {
+  const maxCashbackPaise = store.maxCashbackPaise;
+  if (maxCashbackPaise === null) throw new Error("INVALID_MAX_CASHBACK");
   const config = getRuntimeConfig();
   const clickId = randomUUID();
   const trackingToken = randomBytes(24).toString("base64url");
@@ -35,6 +37,7 @@ export async function createTrackedDestination(principal: AppPrincipal, store: S
       storeSlug: store.slug,
       network: store.network,
       platformFeeBps: config.defaultPlatformFeeBps,
+      maxCashbackPaise: BigInt(maxCashbackPaise),
       createdAt: now,
     });
     await tx.insert(outboxMessages).values({

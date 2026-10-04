@@ -14,7 +14,7 @@ function click(userId = "u1", trackingToken = "token1"): ClickRecord {
   };
 }
 function event(overrides: Partial<AffiliateEvent> = {}): AffiliateEvent {
-  return {
+  const result: AffiliateEvent = {
     eventId: "evt1",
     network: "network1",
     trackingToken: "token1",
@@ -28,6 +28,9 @@ function event(overrides: Partial<AffiliateEvent> = {}): AffiliateEvent {
     occurredAt: "2026-09-29T00:01:00.000Z",
     ...overrides,
   };
+  return result.status === "settled" && !("settlementReference" in overrides) && !result.settlementReference
+    ? { ...result, settlementReference: `settlement-${result.eventId}` }
+    : result;
 }
 
 describe("TrackingEngine", () => {
@@ -49,6 +52,13 @@ describe("TrackingEngine", () => {
     expect(engine.ledger("u1")).toHaveLength(1);
     expect(() => engine.ingest(event({ commissionPaise: 20_000 }))).toThrow("EVENT_ID_COLLISION");
   });
+  it("requires settlement evidence before moving a reward to redeemable", () => {
+    const engine = new TrackingEngine();
+    engine.addClick(click());
+    expect(() => engine.ingest(event({ status: "settled", settlementReference: undefined }))).toThrow(
+      "MISSING_SETTLEMENT_REFERENCE",
+    );
+  });
   it("prevents cross-user order and conversion ownership collisions", () => {
     const engine = new TrackingEngine();
     engine.addClick(click());
@@ -69,6 +79,31 @@ describe("TrackingEngine", () => {
       redeemablePaise: 5_400,
       lifetimeEarnedPaise: 5_400,
     });
+  });
+  it("caps the reward using the limit captured on the tracked click", () => {
+    const engine = new TrackingEngine();
+    engine.addClick({ ...click(), maxCashbackPaise: 7_500 });
+    expect(engine.ingest(event({ status: "settled" }))).toMatchObject({
+      pendingPaise: 0,
+      redeemablePaise: 7_500,
+      lifetimeEarnedPaise: 7_500,
+    });
+    expect(() => engine.addClick({ ...click("u2", "token2"), maxCashbackPaise: 0 })).toThrow("INVALID_MAX_CASHBACK");
+  });
+  it("applies the cap across multiple conversion components in one order", () => {
+    const engine = new TrackingEngine();
+    engine.addClick({ ...click(), maxCashbackPaise: 7_500 });
+    expect(engine.ingest(event({ commissionPaise: 6_000 }))).toMatchObject({ pendingPaise: 6_000 });
+    expect(
+      engine.ingest(
+        event({
+          eventId: "evt2",
+          conversionId: "conv1",
+          lineItemId: "line2",
+          commissionPaise: 6_000,
+        }),
+      ),
+    ).toMatchObject({ pendingPaise: 7_500 });
   });
   it("reserves, releases and delivers without overspending or inventory reuse", () => {
     const engine = new TrackingEngine();

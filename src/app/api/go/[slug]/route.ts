@@ -1,9 +1,11 @@
 import { getPrincipal } from "@/lib/auth";
 import { createTrackedDestination } from "@/lib/click-service";
+import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { createStoreRepository } from "@/lib/repository";
 
-export async function GET(_request: Request, context: { params: Promise<{ slug: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ slug: string }> }) {
   try {
+    void request;
     const principal = await getPrincipal();
     if (!principal) return Response.json({ error: "AUTHENTICATION_REQUIRED" }, { status: 401 });
     const { slug } = await context.params;
@@ -12,7 +14,6 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
     const tracked = await createTrackedDestination(principal, store);
     return Response.redirect(tracked.destination, 302);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "ACTIVATION_FAILED";
-    return Response.json({ error: message }, { status: 503 });
+    return Response.json({ error: sanitizeErrorMessage(error, "ACTIVATION_FAILED") }, { status: 503 });
   }
 }

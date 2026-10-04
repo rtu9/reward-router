@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { sanitizeErrorMessage } from "@/lib/http-errors";
+import { formatInrBigInt } from "@/lib/money";
 import { createStoreRepository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +22,12 @@ export default async function StoresPage() {
               <article className="card bg-base-100 shadow-sm" key={store.id}>
                 <div className="card-body">
                   <h2 className="card-title">{store.name}</h2>
+                  <div className="badge badge-primary badge-outline">
+                    Up to {formatInrBigInt(BigInt(store.maxCashbackPaise))} cashback
+                  </div>
                   <p className="text-sm text-base-content/70">
-                    Rewards use the commission actually reported and settled.
+                    The cap is configured for this platform. Your final reward uses the exact commission reported and
+                    settled for your tracked order, up to this amount.
                   </p>
                   <div className="card-actions mt-3 justify-end">
                     <Link
@@ -40,7 +46,7 @@ export default async function StoresPage() {
       </div>
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "STORE_CATALOG_UNAVAILABLE";
+    const message = sanitizeErrorMessage(error, "STORE_CATALOG_UNAVAILABLE");
     return (
       <div>
         <h1 className="text-4xl font-bold">Stores</h1>

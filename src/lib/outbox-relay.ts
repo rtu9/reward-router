@@ -83,14 +83,8 @@ export async function processOutboxMessage(
   const db = await getDb();
   const now = options.now ?? new Date();
 
-  let parsedPayload: unknown;
   try {
-    parsedPayload = JSON.parse(message.payload);
-  } catch {
-    parsedPayload = message.payload;
-  }
-
-  try {
+    const parsedPayload = JSON.parse(message.payload) as unknown;
     await handler(message.topic, message.messageKey, parsedPayload);
 
     // Marked delivered
