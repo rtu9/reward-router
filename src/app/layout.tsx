@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Nav } from "@/components/nav";
 
-export const metadata: Metadata = { title: "RewardRouter", description: "Transparent affiliate rewards" };
+export const metadata: Metadata = {
+  title: "RewardRouter",
+  description: "Affiliate rewards based on settled commission",
+};
 
 const themeInitScript = `
 try {

@@ -1,6 +1,6 @@
 # RewardRouter
 
-Transparent affiliate rewards based on the exact commission received for each tracked order.
+Affiliate rewards based on the exact commission received for each tracked order.
 
 ## Core promise
 Pending appears only when an authenticated affiliate source reports a matching conversion. Redeemable increases only after that exact commission is reconciled as settled. Platform fee/reward-sharing configuration is operator-controlled rather than hardcoded.
