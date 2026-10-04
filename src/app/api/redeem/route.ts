@@ -3,6 +3,7 @@ import { getRuntimeConfig } from "@/lib/config/runtime";
 import { listUserRedemptions, type RedeemGiftCardInput, redeemGiftCard } from "@/lib/gift-card-service";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
 import { listAvailableGiftCardInventory } from "@/lib/inventory-service";
+import { parsePaise } from "@/lib/money";
 import { readRequestBody } from "@/lib/request-body";
 import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
@@ -47,15 +48,7 @@ export async function POST(request: Request) {
       return Response.json({ error: "INVALID_ISSUER" }, { status: 400 });
     }
 
-    let denominationPaise: bigint;
-    try {
-      if (typeof body.denominationPaise !== "string" || !/^\d+$/.test(body.denominationPaise)) {
-        throw new Error("INVALID_DENOMINATION");
-      }
-      denominationPaise = BigInt(body.denominationPaise);
-    } catch {
-      return Response.json({ error: "INVALID_DENOMINATION" }, { status: 400 });
-    }
+    const denominationPaise = parsePaise(body.denominationPaise, "INVALID_DENOMINATION");
     if (denominationPaise <= 0n) {
       return Response.json({ error: "INVALID_DENOMINATION" }, { status: 400 });
     }

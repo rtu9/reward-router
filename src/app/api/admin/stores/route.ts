@@ -3,6 +3,7 @@ import { normalizeAffiliateNetwork } from "@/lib/affiliate/network";
 import { requirePrincipal } from "@/lib/auth";
 import { getRuntimeConfig } from "@/lib/config/runtime";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
+import { parsePaise } from "@/lib/money";
 import { createStoreRepository } from "@/lib/repository";
 import type { StoreRecord } from "@/lib/repository/types";
 import { readRequestBody } from "@/lib/request-body";
@@ -22,15 +23,7 @@ function validateStore(value: unknown): StoreRecord {
   if (typeof input.trackingParameter !== "string" || !parameterPattern.test(input.trackingParameter))
     throw new Error("INVALID_TRACKING_PARAMETER");
   if (typeof input.enabled !== "boolean") throw new Error("INVALID_STORE_ENABLED");
-  let maxCashbackPaise: bigint;
-  try {
-    if (typeof input.maxCashbackPaise !== "string" || !/^\d+$/.test(input.maxCashbackPaise)) {
-      throw new Error("INVALID_MAX_CASHBACK");
-    }
-    maxCashbackPaise = BigInt(input.maxCashbackPaise);
-  } catch {
-    throw new Error("INVALID_MAX_CASHBACK");
-  }
+  const maxCashbackPaise = parsePaise(input.maxCashbackPaise, "INVALID_MAX_CASHBACK");
   if (maxCashbackPaise <= 0n) throw new Error("INVALID_MAX_CASHBACK");
   if (
     typeof input.incentivePermissionVerifiedAt !== "string" ||

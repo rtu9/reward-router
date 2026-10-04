@@ -1,6 +1,7 @@
 import { requirePrincipal } from "@/lib/auth";
 import { getRuntimeConfig } from "@/lib/config/runtime";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
+import { parsePaise } from "@/lib/money";
 import { ingestSettlementBatch, listReconciliationCases, type SettlementRecord } from "@/lib/reconciliation-service";
 import { readRequestBody } from "@/lib/request-body";
 import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
@@ -53,14 +54,13 @@ export async function POST(request: Request) {
         typeof rec.externalOrderId !== "string" ||
         !rec.externalOrderId ||
         typeof rec.amountPaise !== "string" ||
-        !/^\d+$/.test(rec.amountPaise) ||
         typeof rec.settledAt !== "string" ||
         !rec.settledAt
       ) {
         throw new Error("INVALID_SETTLEMENT_RECORD");
       }
       if (!Number.isFinite(Date.parse(rec.settledAt))) throw new Error("INVALID_SETTLED_AT");
-      const amountPaise = BigInt(rec.amountPaise);
+      const amountPaise = parsePaise(rec.amountPaise, "INVALID_SETTLEMENT_AMOUNT");
       if (amountPaise <= 0n) throw new Error("INVALID_SETTLEMENT_AMOUNT");
       return {
         settlementId: rec.settlementId,

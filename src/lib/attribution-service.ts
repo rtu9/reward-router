@@ -13,7 +13,7 @@ import {
   settlementEvidence,
 } from "@/db/schema";
 import type { AffiliateStatus } from "@/lib/domain";
-import { capRewardPaise, rewardSplitBigInt } from "@/lib/money";
+import { assertSqlPaise, capRewardPaise, rewardSplitBigInt } from "@/lib/money";
 import { appendLedgerMutation } from "@/lib/reward-ledger";
 
 export interface AffiliateEventInput {
@@ -59,6 +59,8 @@ export async function ingestAffiliateEvent(input: AffiliateEventInput): Promise<
   if (input.status === "settled" && !input.settlementReference) {
     throw new Error("MISSING_SETTLEMENT_REFERENCE");
   }
+  assertSqlPaise(BigInt(input.salePaise));
+  const commissionPaise = assertSqlPaise(BigInt(input.commissionPaise), "INVALID_COMMISSION");
   const db = await getDb();
   const eventPayload = {
     eventId: input.eventId,
@@ -240,7 +242,6 @@ export async function ingestAffiliateEvent(input: AffiliateEventInput): Promise<
     if (!order) throw new Error("ORDER_CREATION_FAILED");
 
     // 6. Calculate Reward Split and Deltas
-    const commissionPaise = BigInt(input.commissionPaise);
     const split = rewardSplitBigInt(commissionPaise, click.platformFeeBps);
 
     const existingComponent = (

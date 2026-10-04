@@ -58,6 +58,8 @@ Provider adapters must map their payload into these fields:
 
 `status` is one of `pending`, `approved`, `rejected`, or `settled`. Money is integer paise. `commissionPaise` is the actual commission reported by the provider, not a catalog estimate. The application applies the operator-configured platform fee and the max cashback amount captured on the click across all conversion components for that merchant order. It never credits an event merely because a provider payload is syntactically valid.
 
+The user reward can never exceed the actual commission used for the pending or settled event. The platform fee is applied to that commission first, and the click-level cap can reduce the user reward further. No separate transaction charge is added to the user reward or paid from an unverified balance; any operator cost must be represented by the configured platform fee. If settlement reports a lower commission than the pending estimate, the append-only ledger records the correction before the amount becomes redeemable.
+
 ## What remains operator-owned
 
 Before enabling a store, the operator must obtain the merchant/network agreement, confirm incentive permission, configure the HTTPS destination and tracking parameter, create the network webhook secret, and verify a provider sandbox or controlled real transaction. The operator must also load real Amazon gift-card inventory through the admin operation. No provider credentials, merchant success, settlement success, or gift-card code is fabricated by the application.

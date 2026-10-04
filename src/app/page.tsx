@@ -24,13 +24,13 @@ export default async function HomePage() {
     <div className="space-y-12">
       <section className="rounded-3xl bg-base-100 p-8 shadow-sm md:p-14">
         <div className="max-w-3xl">
-          <div className="badge badge-outline mb-5">Transparent affiliate rewards</div>
+          <div className="badge badge-outline mb-5">Configured affiliate rewards</div>
           <h1 className="text-4xl font-bold tracking-tight md:text-6xl">
-            The affiliate commission received for your order, returned transparently.
+            Your reward is based on the affiliate commission received for your order.
           </h1>
-          <p className="mt-6 max-w-2xl text-lg text-base-content/70">
-            Activate a tracked store link, shop normally, see the reward pending when the affiliate source reports it,
-            and redeem it after the exact commission is settled.
+          <p className="mt-6 max-w-2xl text-lg text-base-content/80">
+            Activate a tracked store link, shop normally, and redeem the configured share after the exact commission is
+            settled within the live platform limit.
           </p>
           <div className="mt-8 flex gap-3">
             <Link href="/stores" className="btn btn-primary">

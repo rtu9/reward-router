@@ -10,7 +10,7 @@ import {
   reconciliationCases,
   settlementEvidence,
 } from "@/db/schema";
-import { capRewardPaise, rewardSplitBigInt } from "@/lib/money";
+import { assertSqlPaise, capRewardPaise, rewardSplitBigInt } from "@/lib/money";
 import { appendLedgerMutation } from "@/lib/reward-ledger";
 
 export interface SettlementRecord {
@@ -40,7 +40,7 @@ export async function ingestSettlementBatch(
 
   for (const record of records) {
     const settledAt = new Date(record.settledAt);
-    const amountPaise = BigInt(record.amountPaise);
+    const amountPaise = assertSqlPaise(BigInt(record.amountPaise), "INVALID_SETTLEMENT_AMOUNT");
     if (!record.settlementId || !record.externalOrderId) throw new Error("INVALID_SETTLEMENT_RECORD");
     if (!Number.isFinite(settledAt.getTime())) throw new Error("INVALID_SETTLED_AT");
     if (amountPaise <= 0n) throw new Error("INVALID_SETTLEMENT_AMOUNT");

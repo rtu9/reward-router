@@ -2,6 +2,7 @@ import { requirePrincipal } from "@/lib/auth";
 import { getRuntimeConfig } from "@/lib/config/runtime";
 import { type AddGiftCardItemInput, addGiftCardInventoryBatch, getInventorySummary } from "@/lib/gift-card-service";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
+import { parsePaise } from "@/lib/money";
 import { readRequestBody } from "@/lib/request-body";
 import { assertSameOrigin, isSameOriginError } from "@/lib/request-security";
 
@@ -40,15 +41,7 @@ export async function POST(request: Request) {
 
     const items: AddGiftCardItemInput[] = body.items.map((i) => {
       const item = i as Record<string, unknown>;
-      let denominationPaise: bigint;
-      try {
-        if (typeof item.denominationPaise !== "string" || !/^\d+$/.test(item.denominationPaise)) {
-          throw new Error("INVALID_DENOMINATION");
-        }
-        denominationPaise = BigInt(item.denominationPaise);
-      } catch {
-        throw new Error("INVALID_DENOMINATION");
-      }
+      const denominationPaise = parsePaise(item.denominationPaise, "INVALID_DENOMINATION");
       if (typeof item.issuer !== "string" || !item.issuer) throw new Error("INVALID_ISSUER");
       if (typeof item.code !== "string" || !item.code) throw new Error("EMPTY_GIFT_CARD_SECRET");
       return {

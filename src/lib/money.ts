@@ -1,6 +1,20 @@
 function assertPaise(value: number, code: string) {
   if (!Number.isSafeInteger(value) || value < 0) throw new Error(code);
 }
+export const MAX_SQL_BIGINT = 9_223_372_036_854_775_807n;
+
+export function parsePaise(value: unknown, code = "INVALID_MONEY_AMOUNT") {
+  if (typeof value !== "string" || !/^\d{1,19}$/.test(value)) throw new Error(code);
+  const parsed = BigInt(value);
+  if (parsed > MAX_SQL_BIGINT) throw new Error(code);
+  return parsed;
+}
+
+export function assertSqlPaise(value: bigint, code = "INVALID_MONEY_AMOUNT") {
+  if (value < 0n || value > MAX_SQL_BIGINT) throw new Error(code);
+  return value;
+}
+
 export function rewardSplit(grossCommissionPaise: number, platformFeeBps: number) {
   assertPaise(grossCommissionPaise, "INVALID_COMMISSION");
   if (!Number.isInteger(platformFeeBps) || platformFeeBps < 0 || platformFeeBps > 10_000)
@@ -10,7 +24,7 @@ export function rewardSplit(grossCommissionPaise: number, platformFeeBps: number
 }
 
 export function rewardSplitBigInt(grossCommissionPaise: bigint, platformFeeBps: number) {
-  if (grossCommissionPaise < 0n) throw new Error("INVALID_COMMISSION");
+  assertSqlPaise(grossCommissionPaise, "INVALID_COMMISSION");
   if (!Number.isInteger(platformFeeBps) || platformFeeBps < 0 || platformFeeBps > 10_000)
     throw new Error("INVALID_PLATFORM_FEE");
   const platformFeePaise = (grossCommissionPaise * BigInt(platformFeeBps)) / 10_000n;

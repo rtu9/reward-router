@@ -44,6 +44,17 @@ describe("TrackingEngine", () => {
       lifetimeEarnedPaise: 10_000,
     });
   });
+  it("replaces a pending estimate with the lower actual settled commission", () => {
+    const engine = new TrackingEngine();
+    engine.addClick({ ...click(), platformFeeBps: 1000 });
+
+    expect(engine.ingest(event({ commissionPaise: 10_000 }))).toMatchObject({ pendingPaise: 9_000 });
+    expect(engine.ingest(event({ eventId: "evt2", status: "settled", commissionPaise: 6_000 }))).toMatchObject({
+      pendingPaise: 0,
+      redeemablePaise: 5_400,
+      lifetimeEarnedPaise: 5_400,
+    });
+  });
   it("is idempotent for exact event replay and rejects changed replay", () => {
     const engine = new TrackingEngine();
     engine.addClick(click());

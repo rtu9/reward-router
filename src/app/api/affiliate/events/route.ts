@@ -4,6 +4,7 @@ import { type AffiliateEventInput, ingestAffiliateEvent } from "@/lib/attributio
 import { getRuntimeConfig } from "@/lib/config/runtime";
 import type { AffiliateStatus } from "@/lib/domain";
 import { sanitizeErrorMessage } from "@/lib/http-errors";
+import { parsePaise } from "@/lib/money";
 import { readRequestBody } from "@/lib/request-body";
 
 function validateInput(raw: unknown): AffiliateEventInput {
@@ -24,23 +25,8 @@ function validateInput(raw: unknown): AffiliateEventInput {
   const settlementReference = typeof data.settlementReference === "string" ? data.settlementReference : undefined;
   if (data.status === "settled" && !settlementReference) throw new Error("INVALID_SETTLEMENT_REFERENCE");
 
-  let salePaise: bigint;
-  let commissionPaise: bigint;
-  try {
-    if (
-      typeof data.salePaise !== "string" ||
-      typeof data.commissionPaise !== "string" ||
-      !/^\d+$/.test(data.salePaise) ||
-      !/^\d+$/.test(data.commissionPaise)
-    ) {
-      throw new Error("INVALID_MONEY_AMOUNT");
-    }
-    salePaise = BigInt(data.salePaise);
-    commissionPaise = BigInt(data.commissionPaise);
-  } catch {
-    throw new Error("INVALID_MONEY_AMOUNT");
-  }
-  if (salePaise < 0n || commissionPaise < 0n) throw new Error("INVALID_MONEY_AMOUNT");
+  const salePaise = parsePaise(data.salePaise);
+  const commissionPaise = parsePaise(data.commissionPaise);
 
   if (typeof data.occurredAt !== "string" || !Number.isFinite(Date.parse(data.occurredAt))) {
     throw new Error("INVALID_OCCURRED_AT");

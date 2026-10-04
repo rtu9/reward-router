@@ -5,6 +5,7 @@ import { balanceProjections, giftCardInventory, outboxMessages, redemptionItems,
 import type { AppPrincipal } from "@/lib/auth";
 import { getRewardRuntimeConfig, getRuntimeConfig } from "@/lib/config/runtime";
 import { decryptGiftCardSecret, type EncryptedGiftCardSecret, encryptGiftCardSecret } from "@/lib/gift-card-crypto";
+import { assertSqlPaise } from "@/lib/money";
 import { appendLedgerMutation } from "@/lib/reward-ledger";
 
 export interface AddGiftCardItemInput {
@@ -54,7 +55,7 @@ export async function addGiftCardInventoryBatch(items: AddGiftCardItemInput[]): 
       if (!item.issuer || item.issuer.trim().length === 0) throw new Error("INVALID_ISSUER");
       const issuer = assertConfiguredIssuer(item.issuer);
       if (!item.code || item.code.trim().length === 0) throw new Error("EMPTY_GIFT_CARD_SECRET");
-      const denominationPaise = BigInt(item.denominationPaise);
+      const denominationPaise = assertSqlPaise(BigInt(item.denominationPaise), "INVALID_DENOMINATION");
       if (denominationPaise <= 0n) throw new Error("INVALID_DENOMINATION");
 
       const codeFingerprint = createHash("sha256").update(`${issuer}:${item.code.trim()}`).digest("hex");
@@ -124,7 +125,7 @@ export async function listUserRedemptions(principal: AppPrincipal) {
 export async function redeemGiftCard(principal: AppPrincipal, input: RedeemGiftCardInput): Promise<DeliveredGiftCard> {
   const config = getRuntimeConfig();
   const issuer = assertConfiguredIssuer(input.issuer);
-  const denominationPaise = BigInt(input.denominationPaise);
+  const denominationPaise = assertSqlPaise(BigInt(input.denominationPaise), "INVALID_DENOMINATION");
   if (
     denominationPaise < BigInt(config.minimumRedemptionPaise) ||
     denominationPaise > BigInt(config.maximumRedemptionPaise)
