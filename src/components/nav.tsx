@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeDropdown } from "@/components/theme-dropdown";
 
 export function Nav() {
   return (
@@ -22,6 +23,7 @@ export function Nav() {
           <Link className="btn btn-primary btn-sm" href="/dashboard">
             Dashboard
           </Link>
+          <ThemeDropdown />
         </nav>
       </div>
     </header>
