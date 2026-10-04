@@ -31,8 +31,18 @@ function validateStore(value: unknown): StoreRecord {
   )
     throw new Error("INVALID_INCENTIVE_PERMISSION_DATE");
   if (typeof input.destinationUrl !== "string") throw new Error("INVALID_DESTINATION_URL");
-  const destination = new URL(input.destinationUrl);
-  if (destination.protocol !== "https:" || ["localhost", "127.0.0.1", "::1"].includes(destination.hostname))
+  let destination: URL;
+  try {
+    destination = new URL(input.destinationUrl);
+  } catch {
+    throw new Error("INVALID_DESTINATION_URL");
+  }
+  if (
+    destination.protocol !== "https:" ||
+    destination.username ||
+    destination.password ||
+    ["localhost", "127.0.0.1", "::1"].includes(destination.hostname)
+  )
     throw new Error("INVALID_DESTINATION_URL");
   const now = new Date().toISOString();
   return {

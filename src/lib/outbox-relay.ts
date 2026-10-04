@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, lt, lte, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { outboxMessages } from "@/db/schema";
+import { sanitizeErrorMessage } from "@/lib/http-errors";
 
 export type OutboxRow = typeof outboxMessages.$inferSelect;
 
@@ -105,7 +106,7 @@ export async function processOutboxMessage(
     const nextStatus = isExhausted ? "dead_letter" : "pending";
     const backoffSeconds = attempts * options.backoffMultiplierSeconds;
     const nextAvailableAt = new Date(now.getTime() + backoffSeconds * 1000);
-    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorMessage = sanitizeErrorMessage(error, "OUTBOX_PROCESSING_FAILED");
 
     await db
       .update(outboxMessages)

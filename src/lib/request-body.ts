@@ -6,7 +6,25 @@ export async function readRequestBody(request: Request, maxBytes: number) {
     if (parsedLength > maxBytes) throw new Error("PAYLOAD_TOO_LARGE");
   }
 
-  const body = await request.text();
-  if (Buffer.byteLength(body, "utf8") > maxBytes) throw new Error("PAYLOAD_TOO_LARGE");
-  return body;
+  if (!request.body) return "";
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error("PAYLOAD_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return new TextDecoder().decode(Buffer.concat(chunks));
 }
