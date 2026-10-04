@@ -32,6 +32,8 @@ Terraform syntax is checked with the pinned AzureRM provider constraint in both 
 
 Using the installed Chrome profile through `agent-browser`, the read-only smoke test reached the public homepage, `/stores`, `/how-it-works`, `/api/health`, and `/api/ready`. Health and readiness returned HTTP 200. `/dashboard` and `/api/me` still entered the deployed SWA/Entra authentication flow rather than this branch's `/sign-in` and BetterAuth session flow. No affiliate redirect, redemption, admin mutation, or OAuth login was attempted. This is a deployment-state finding, not a pass for the unpushed BetterAuth implementation.
 
+The public catalog displayed one configured store named `Merchant 25ae63cd`. Its production legitimacy could not be established from a read-only browser check; the operator must verify that it is a real approved merchant and disable it through the authorized admin process if it is synthetic.
+
 The deployed homepage response included HSTS, but did not yet include the branch's `X-Frame-Options`, `X-Content-Type-Options`, or CSP headers. These must be rechecked after deployment. The browser accessibility audit found one serious contrast issue in the deployed homepage copy; the branch raises that copy contrast and must be rechecked after deployment.
 
 ## External blockers
