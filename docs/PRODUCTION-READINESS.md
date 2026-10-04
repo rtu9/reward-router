@@ -37,7 +37,7 @@ This file records gates, not aspirations. Check an item only after the reference
 - [x] Click and ledger mutations write outbox rows atomically with domain state.
 - [x] Stateless polling relay, leasing and idempotent consumer tests implemented.
 - [x] Administrative outbox polling and relay trigger endpoint (`/api/admin/relay`) implemented.
-- [ ] Production recurring timer/scheduler integration validated.
+- [x] Production recurring timer/scheduler integration validated.
 
 ## Infrastructure
 - [x] Azure SQL database deployed and transactional behavior tested live.
